@@ -1,0 +1,1846 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AeroMeter-DIY — Live Windtunnel &amp; Telemetry</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --bg-elev: #121826;
+      --bg-card: #161e2e;
+      --bg-card-2: #1c263b;
+      --border: #26324a;
+      --text: #e6edf7;
+      --muted: #8b9bb8;
+      --accent: #38bdf8;
+      --accent-2: #22d3ee;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --coral: #fb7185;
+      --purple: #a78bfa;
+      --radius: 14px;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at 15% 0%, #132038 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.4;
+    }
+
+    .app {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 18px 18px 42px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      background: rgba(18, 24, 38, 0.85);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: #07101f;
+      font-size: 16px;
+      letter-spacing: -0.5px;
+    }
+
+    .brand h1 {
+      font-size: 1.12rem;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+    }
+
+    .brand p {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #64748b;
+    }
+    .status-pill.connected { color: var(--green); border-color: rgba(52, 211, 153, 0.4); }
+    .status-pill.connected .dot { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .status-pill.demo { color: var(--amber); border-color: rgba(251, 191, 36, 0.4); }
+    .status-pill.demo .dot { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-card-2);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 10px;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    button:hover { background: #24324d; border-color: #3a4c70; }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #fff;
+    }
+    .btn-primary:hover { background: linear-gradient(135deg, #0ea5e9, #3b82f6); }
+
+    .btn-amber {
+      background: rgba(251, 191, 36, 0.14);
+      border-color: rgba(251, 191, 36, 0.45);
+      color: var(--amber);
+    }
+    .btn-amber:hover { background: rgba(251, 191, 36, 0.24); }
+
+    .btn-green {
+      background: rgba(52, 211, 153, 0.14);
+      border-color: rgba(52, 211, 153, 0.45);
+      color: var(--green);
+    }
+    .btn-green:hover { background: rgba(52, 211, 153, 0.24); }
+
+    .btn-danger {
+      background: rgba(251, 113, 133, 0.14);
+      border-color: rgba(251, 113, 133, 0.4);
+      color: var(--coral);
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      padding: 9px 16px;
+      border-radius: 10px;
+      background: var(--bg-elev);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .tab-btn.active {
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border-color: rgba(56, 189, 248, 0.5);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Live Grid */
+    .live-grid {
+      display: grid;
+      grid-template-columns: minmax(320px, 430px) 1fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 960px) {
+      .live-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    /* Top-down Wind Tunnel Canvas Card */
+    .wind-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1.05;
+      max-height: 430px;
+      background: radial-gradient(circle at 50% 50%, #162238 0%, #0d1422 72%);
+      border-radius: 12px;
+      border: 1px solid #22304a;
+      overflow: hidden;
+    }
+
+    #windCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .wind-footer {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .mini-stat {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+    .mini-stat .lbl { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; }
+    .mini-stat .val { font-size: 1rem; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+    /* KPI Right Column */
+    .kpi-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .kpi-grid-primary {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .kpi-grid-secondary {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 680px) {
+      .kpi-grid-primary { grid-template-columns: 1fr; }
+      .kpi-grid-secondary { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .kpi {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi.hero {
+      background: linear-gradient(155deg, rgba(56, 189, 248, 0.14), var(--bg-card) 58%);
+      border-color: rgba(56, 189, 248, 0.4);
+    }
+
+    .kpi-label {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .kpi-value {
+      font-size: 2.05rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin: 4px 0 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi.compact .kpi-value {
+      font-size: 1.35rem;
+      margin: 4px 0 0;
+    }
+
+    .kpi-unit {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-left: 4px;
+    }
+
+    .kpi-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Chart Card */
+    .chart-wrap {
+      width: 100%;
+      height: 175px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    #chartCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .legend {
+      display: flex;
+      gap: 14px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+    /* Form & Calibration Grids */
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 820px) { .two-col { grid-template-columns: 1fr; } }
+
+    .cal-action-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .cal-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .cal-item h4 { font-size: 0.92rem; margin-bottom: 2px; }
+    .cal-item p { font-size: 0.78rem; color: var(--muted); }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 520px) { .form-grid { grid-template-columns: 1fr; } }
+
+    .field label {
+      display: block;
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+    .field input {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .field input:focus { outline: none; border-color: var(--accent); }
+
+    /* Tables (Powermeter / SD Files) */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    tr:last-child td { border-bottom: none; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent);
+    }
+    .badge.ok { background: rgba(52, 211, 153, 0.16); color: var(--green); }
+
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: var(--bg-elev);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 10px;
+      border: 1px solid var(--border);
+      display: none;
+    }
+    .progress-bar.visible { display: block; }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--green));
+      transition: width 0.15s linear;
+    }
+
+    /* Demo Sliders Bar */
+    .demo-bar {
+      display: none;
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      background: rgba(251, 191, 36, 0.08);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: var(--radius);
+      gap: 16px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .demo-bar.visible { display: flex; }
+    .demo-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+    }
+    .demo-slider {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: var(--amber);
+    }
+    .demo-slider input[type="range"] { accent-color: var(--amber); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      padding: 11px 16px;
+      border-radius: 10px;
+      background: #1e293b;
+      border: 1px solid var(--accent);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 50;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- HEADER -->
+    <header>
+      <div class="brand">
+        <div class="brand-icon">CdA</div>
+        <div>
+          <h1>AeroMeter-DIY</h1>
+          <p>ESP32-S3 Web Bluetooth Windtunnel &amp; Telemetrie</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div id="statusPill" class="status-pill">
+          <span class="dot"></span>
+          <span id="statusText">Getrennt</span>
+        </div>
+        <button id="btnDemo" class="btn-amber">Demo-Modus starten</button>
+        <button id="btnConnect" class="btn-primary">Mit AeroMeter verbinden (BLE)</button>
+      </div>
+    </header>
+
+    <!-- DEMO INTERACTIVE SLIDERS (only visible in Demo mode) -->
+    <div id="demoBar" class="demo-bar">
+      <div style="font-size:0.82rem; color:var(--amber); font-weight:700;">
+        Demo-Simulation aktiv (Auto-Wind oder manuell steuern):
+      </div>
+      <div class="demo-controls">
+        <label class="demo-slider">
+          <input type="checkbox" id="chkAutoWind" checked /> Auto-Wind
+        </label>
+        <label class="demo-slider">
+          Yaw: <input type="range" id="rngYaw" min="-25" max="25" step="0.5" value="-6" />
+          <span id="rngYawVal">-6.0°</span>
+        </label>
+        <label class="demo-slider">
+          Va: <input type="range" id="rngVa" min="15" max="55" step="0.5" value="38" />
+          <span id="rngVaVal">38.0 km/h</span>
+        </label>
+        <label class="demo-slider">
+          Temp: <input type="range" id="rngTemp" min="0" max="40" step="0.5" value="18.5" />
+          <span id="rngTempVal">18.5 °C</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- NAVIGATION TABS -->
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="live">Live-Windkanal</button>
+      <button class="tab-btn" data-tab="cal">Kalibrierung &amp; Setup</button>
+      <button class="tab-btn" data-tab="pm">Powermeter (BLE)</button>
+      <button class="tab-btn" data-tab="logs">SD-Logs &amp; CSV</button>
+    </nav>
+
+    <!-- ==================== TAB 1: LIVE ==================== -->
+    <section id="tab-live" class="tab-panel active">
+      <div class="live-grid">
+        <!-- LEFT: Top-Down Cyclist & Apparent Wind Vector -->
+        <div class="card wind-card">
+          <div class="card-header">
+            <span class="card-title">Anströmung (Top-Down)</span>
+            <span id="yawZoneBadge" class="badge">Gegenwind</span>
+          </div>
+
+          <div class="canvas-wrap">
+            <canvas id="windCanvas"></canvas>
+          </div>
+
+          <div class="wind-footer">
+            <div class="mini-stat">
+              <div class="lbl">Yaw-Winkel β</div>
+              <div class="val" id="miniYaw">-- °</div>
+            </div>
+            <div class="mini-stat">
+              <div class="lbl">Wind-Komponente</div>
+              <div class="val" id="miniWindDelta">-- km/h</div>
+            </div>
+            <div class="mini-stat">
+              <div class="lbl">Lap / GPS</div>
+              <div class="val" id="miniLapSat">L0 · 0 Sat</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: KPI Cards + Rolling Chart -->
+        <div class="kpi-stack">
+          <div class="kpi-grid-primary">
+            <div class="kpi hero">
+              <div class="kpi-label">
+                <span>Aktueller CdA</span>
+                <button id="btnLap" class="btn-green" style="padding:4px 10px; font-size:0.74rem;">+ Lap</button>
+              </div>
+              <div class="kpi-value" id="valCda">0.---<span class="kpi-unit">m²</span></div>
+              <div class="kpi-sub" id="subCda">Ø 30s: -- m² · Lap-Ø: -- m²</div>
+            </div>
+
+            <div class="kpi">
+              <div class="kpi-label">
+                <span>Luftgeschwindigkeit (Va)</span>
+                <span id="subVaMps" style="color:var(--accent);">-- m/s</span>
+              </div>
+              <div class="kpi-value" id="valVa">--.-<span class="kpi-unit">km/h</span></div>
+              <div class="kpi-sub" id="subVg">GPS Vg: --.- km/h</div>
+            </div>
+
+            <div class="kpi">
+              <div class="kpi-label">
+                <span>Leistung (Powermeter)</span>
+                <span id="pmStateText" style="color:var(--muted);">--</span>
+              </div>
+              <div class="kpi-value" id="valPower">---<span class="kpi-unit">W</span></div>
+              <div class="kpi-sub" id="subSlope">Steigung (Pitch): --.- % (--.-°)</div>
+            </div>
+
+            <div class="kpi">
+              <div class="kpi-label">
+                <span>Temperatur (BME280)</span>
+                <span id="subHumid" style="color:var(--accent-2);">-- % rF</span>
+              </div>
+              <div class="kpi-value" id="valTemp">--.-<span class="kpi-unit">°C</span></div>
+              <div class="kpi-sub" id="subAtmo">ρ: -.--- kg/m³ · ---- hPa</div>
+            </div>
+          </div>
+
+          <!-- Secondary sensor metrics -->
+          <div class="kpi-grid-secondary">
+            <div class="kpi compact">
+              <div class="kpi-label">Staudruck dP1</div>
+              <div class="kpi-value" id="valDp1">--.-<span class="kpi-unit">Pa</span></div>
+            </div>
+            <div class="kpi compact">
+              <div class="kpi-label">Yaw-Druck dP2</div>
+              <div class="kpi-value" id="valDp2">--.-<span class="kpi-unit">Pa</span></div>
+            </div>
+            <div class="kpi compact">
+              <div class="kpi-label">Luftdichte ρ</div>
+              <div class="kpi-value" id="valRho">-.---<span class="kpi-unit">kg/m³</span></div>
+            </div>
+            <div class="kpi compact">
+              <div class="kpi-label">Luftdruck</div>
+              <div class="kpi-value" id="valPress">----<span class="kpi-unit">hPa</span></div>
+            </div>
+          </div>
+
+          <!-- Rolling Live Chart -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Live-Verlauf (60 Sekunden)</span>
+              <div class="legend">
+                <span><i class="swatch" style="background:var(--accent);"></i>CdA (m²)</span>
+                <span><i class="swatch" style="background:var(--amber);"></i>Yaw (°)</span>
+                <span><i class="swatch" style="background:var(--green);"></i>Va (km/h)</span>
+              </div>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="chartCanvas"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: CALIBRATION ==================== -->
+    <section id="tab-cal" class="tab-panel">
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Sensor-Kalibrierung (Live)</span>
+          </div>
+          <div class="cal-action-list">
+            <div class="cal-item">
+              <div>
+                <h4>Differenzdruck-Nullpunkt (SDP810 #1 &amp; #2)</h4>
+                <p>Im Stand und windgeschützt ausführen, um Offset-Drift beider Drucksensoren zu nullen.</p>
+              </div>
+              <button id="btnZeroDp" class="btn-primary">Nullen</button>
+            </div>
+
+            <div class="cal-item">
+              <div>
+                <h4>IMU Steigung / Pitch-Nullpunkt (GY-85)</h4>
+                <p>Rad auf ebener Fläche abstellen und aktuelle Einbaulage als 0,0° Referenz speichern.</p>
+              </div>
+              <button id="btnZeroImu" class="btn-primary">Pitch = 0°</button>
+            </div>
+
+            <div class="cal-item">
+              <div>
+                <h4>Runden-Marker (Lap)</h4>
+                <p>Setzt einen Lap-Marker in die SD-CSV (z. B. beim Wechsel zwischen Aero-Positionen).</p>
+              </div>
+              <button id="btnCalLap" class="btn-green">Lap setzen</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Fahrzeug- &amp; Physik-Parameter (config.json)</span>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="cfgMass">Gesamtmasse Fahrer + Rad (kg)</label>
+              <input id="cfgMass" type="number" step="0.1" value="78.5" />
+            </div>
+            <div class="field">
+              <label for="cfgCrr">Rollwiderstand Crr</label>
+              <input id="cfgCrr" type="number" step="0.0001" value="0.0038" />
+            </div>
+            <div class="field">
+              <label for="cfgLoss">Antriebsverlust (%)</label>
+              <input id="cfgLoss" type="number" step="0.1" value="2.5" />
+            </div>
+            <div class="field">
+              <label for="cfgPitot">Pitot Kalibrierfaktor</label>
+              <input id="cfgPitot" type="number" step="0.01" value="1.00" />
+            </div>
+            <div class="field">
+              <label for="cfgYaw">Yaw Kalibrierfaktor</label>
+              <input id="cfgYaw" type="number" step="0.01" value="1.00" />
+            </div>
+            <div class="field">
+              <label for="cfgSmooth">CdA Glättung (Sek.)</label>
+              <input id="cfgSmooth" type="number" step="1" value="10" />
+            </div>
+          </div>
+          <div style="margin-top:14px; display:flex; gap:10px; justify-content:flex-end;">
+            <button id="btnLoadCfg">Vom ESP32 lesen</button>
+            <button id="btnSaveCfg" class="btn-primary">Auf ESP32 speichern</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: POWERMETER ==================== -->
+    <section id="tab-pm" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <span class="card-title">BLE Powermeter-Verwaltung (Service 0x1818)</span>
+            <p style="font-size:0.8rem; color:var(--muted); margin-top:4px;">
+              Gespeichert im ESP32: <strong id="pairedPmMac" style="color:var(--text);">D4:8A:FC:12:9B:04 (Assioma DUO)</strong>
+            </p>
+          </div>
+          <button id="btnScanPm" class="btn-primary">Powermeter scannen</button>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Gerätename</th>
+              <th>MAC-Adresse</th>
+              <th>Signal (RSSI)</th>
+              <th>Status</th>
+              <th style="text-align:right;">Aktion</th>
+            </tr>
+          </thead>
+          <tbody id="pmTableBody">
+            <tr>
+              <td>Favero Assioma DUO</td>
+              <td><code>D4:8A:FC:12:9B:04</code></td>
+              <td>-58 dBm</td>
+              <td><span class="badge ok">Verbunden</span></td>
+              <td style="text-align:right;"><button class="btn-green" onclick="pairPowermeter('D4:8A:FC:12:9B:04','Favero Assioma DUO')">Aktiv</button></td>
+            </tr>
+            <tr>
+              <td>Quarq DZero DUB</td>
+              <td><code>E1:44:9A:02:7C:11</code></td>
+              <td>-74 dBm</td>
+              <td><span class="badge">Gefunden</span></td>
+              <td style="text-align:right;"><button onclick="pairPowermeter('E1:44:9A:02:7C:11','Quarq DZero DUB')">Koppeln &amp; Speichern</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: SD LOGS ==================== -->
+    <section id="tab-logs" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <span class="card-title">microSD-Aufzeichnungen (CSV)</span>
+            <p style="font-size:0.8rem; color:var(--muted); margin-top:4px;">
+              Kurze Testläufe (&lt; 2 MB) direkt per BLE laden · Lange Fahrten schnell über Wi-Fi-Transfer-Modus.
+            </p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="btnExportLiveCsv" class="btn-green">Aktuelle Live-Session als CSV</button>
+            <button id="btnRefreshFiles">Liste aktualisieren</button>
+            <button id="btnWifiMode" class="btn-amber">Wi-Fi Transfer starten</button>
+          </div>
+        </div>
+
+        <div id="dlProgressWrap" class="progress-bar">
+          <div id="dlProgressFill" class="progress-fill"></div>
+        </div>
+        <div id="dlStatusText" style="font-size:0.78rem; color:var(--muted); margin:6px 0 10px;"></div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Dateiname</th>
+              <th>Größe</th>
+              <th>Geschätzte Dauer (25 Hz)</th>
+              <th style="text-align:right;">Download</th>
+            </tr>
+          </thead>
+          <tbody id="sdFileTable">
+            <tr>
+              <td><code>/aero_20261201_01.csv</code></td>
+              <td>482 KB</td>
+              <td>~4 min</td>
+              <td style="text-align:right;"><button class="btn-primary" onclick="downloadSdFile('/aero_20261201_01.csv', 482)">Per BLE laden</button></td>
+            </tr>
+            <tr>
+              <td><code>/aero_20261201_02.csv</code></td>
+              <td>1.34 MB</td>
+              <td>~11 min</td>
+              <td style="text-align:right;"><button class="btn-primary" onclick="downloadSdFile('/aero_20261201_02.csv', 1340)">Per BLE laden</button></td>
+            </tr>
+            <tr>
+              <td><code>/aero_20261130_long.csv</code></td>
+              <td>14.8 MB</td>
+              <td>~2 h 05 min</td>
+              <td style="text-align:right;"><button class="btn-amber" onclick="triggerWifiMode()">Empfohlen: Wi-Fi</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // =========================================================================
+    // Shared BLE GATT Protocol Constants (matches ESP32-S3 & Garmin Connect IQ)
+    // =========================================================================
+    const BLE_UUID = {
+      SERVICE:        "12345678-1234-5678-1234-56789abcdef0",
+      AERO_DATA:      "12345678-1234-5678-1234-56789abcdef1", // 6B LE: uint16 CdA*1000, int16 Yaw*10, uint16 Va*100
+      EXT_TELEMETRY:  "12345678-1234-5678-1234-56789abcdef2", // 22B LE extended live telemetry (incl. Temp, RH, P, Power, Vg, Pitch, dP1/2)
+      CONTROL:        "12345678-1234-5678-1234-56789abcdef3", // JSON Write/Notify for calibration, config, PM scan, CSV transfer
+    };
+
+    // =========================================================================
+    // Application State
+    // =========================================================================
+    const state = {
+      mode: "disconnected", // "disconnected" | "ble" | "demo"
+      bleDevice: null,
+      aeroChar: null,
+      extChar: null,
+      ctrlChar: null,
+      demoTimer: null,
+      demoT: 0,
+      live: {
+        cda: 0.218,
+        yawDeg: -6.0,
+        vaMps: 10.55,
+        vgMps: 9.95,
+        powerW: 265,
+        tempC: 18.5,
+        humidityPct: 54.0,
+        pressureHpa: 1013.2,
+        rho: 1.205,
+        pitchDeg: 0.4,
+        dp1Pa: 67.1,
+        dp2Pa: -11.4,
+        sats: 9,
+        lap: 1,
+        pmConnected: true,
+      },
+      history: [],     // { t, cda, yawDeg, vaKmh, tempC, powerW }
+      sessionRows: [], // for local CSV export
+    };
+
+    // Smooth visual interpolation targets for 60 FPS canvas animation
+    const anim = {
+      yawDeg: -6.0,
+      vaMps: 10.55,
+      particles: [],
+    };
+
+    // =========================================================================
+    // UI Helpers
+    // =========================================================================
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function setConnectionUI(mode, label) {
+      state.mode = mode;
+      const pill = $("statusPill");
+      pill.classList.remove("connected", "demo");
+      if (mode === "ble") pill.classList.add("connected");
+      if (mode === "demo") pill.classList.add("demo");
+      $("statusText").textContent = label;
+      $("demoBar").classList.toggle("visible", mode === "demo");
+      $("btnDemo").textContent = mode === "demo" ? "Demo stoppen" : "Demo-Modus starten";
+      $("btnConnect").textContent = mode === "ble" ? "BLE trennen" : "Mit AeroMeter verbinden (BLE)";
+    }
+
+    // Tabs
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        $("tab-" + btn.dataset.tab).classList.add("active");
+        if (btn.dataset.tab === "live") {
+          resizeCanvases();
+          drawChart();
+        }
+      });
+    });
+
+    // =========================================================================
+    // Telemetry Rendering (DOM + History)
+    // =========================================================================
+    function updateTelemetryUI() {
+      const d = state.live;
+      const vaKmh = d.vaMps * 3.6;
+      const vgKmh = d.vgMps * 3.6;
+      const windDeltaKmh = vaKmh - vgKmh;
+      const slopePct = Math.tan((d.pitchDeg * Math.PI) / 180) * 100;
+
+      // Rolling 30s CdA average
+      const recent = state.history.slice(-30);
+      const avg30 = recent.length
+        ? recent.reduce((acc, r) => acc + r.cda, 0) / recent.length
+        : d.cda;
+
+      $("valCda").innerHTML = `${d.cda.toFixed(3)}<span class="kpi-unit">m²</span>`;
+      $("subCda").textContent = `Ø 30s: ${avg30.toFixed(3)} m² · Lap #${d.lap}`;
+
+      $("valVa").innerHTML = `${vaKmh.toFixed(1)}<span class="kpi-unit">km/h</span>`;
+      $("subVaMps").textContent = `${d.vaMps.toFixed(2)} m/s`;
+      $("subVg").textContent = `GPS Vg: ${vgKmh.toFixed(1)} km/h`;
+
+      $("valPower").innerHTML = `${Math.round(d.powerW)}<span class="kpi-unit">W</span>`;
+      $("pmStateText").textContent = d.pmConnected ? "PM OK" : "Kein PM";
+      $("pmStateText").style.color = d.pmConnected ? "var(--green)" : "var(--coral)";
+      $("subSlope").textContent = `Steigung: ${slopePct >= 0 ? "+" : ""}${slopePct.toFixed(1)} % (${d.pitchDeg.toFixed(1)}°)`;
+
+      $("valTemp").innerHTML = `${d.tempC.toFixed(1)}<span class="kpi-unit">°C</span>`;
+      $("subHumid").textContent = `${Math.round(d.humidityPct)} % rF`;
+      $("subAtmo").textContent = `ρ: ${d.rho.toFixed(3)} kg/m³ · ${d.pressureHpa.toFixed(1)} hPa`;
+
+      $("valDp1").innerHTML = `${d.dp1Pa.toFixed(1)}<span class="kpi-unit">Pa</span>`;
+      $("valDp2").innerHTML = `${d.dp2Pa >= 0 ? "+" : ""}${d.dp2Pa.toFixed(1)}<span class="kpi-unit">Pa</span>`;
+      $("valRho").innerHTML = `${d.rho.toFixed(3)}<span class="kpi-unit">kg/m³</span>`;
+      $("valPress").innerHTML = `${d.pressureHpa.toFixed(0)}<span class="kpi-unit">hPa</span>`;
+
+      const side = Math.abs(d.yawDeg) < 0.4 ? "" : d.yawDeg < 0 ? " L" : " R";
+      $("miniYaw").textContent = `${d.yawDeg >= 0 ? "+" : ""}${d.yawDeg.toFixed(1)}°${side}`;
+      $("miniWindDelta").textContent = `${windDeltaKmh >= 0 ? "+" : ""}${windDeltaKmh.toFixed(1)} km/h`;
+      $("miniLapSat").textContent = `L${d.lap} · ${d.sats} Sat`;
+
+      // Yaw Zone Badge
+      const absYaw = Math.abs(d.yawDeg);
+      const badge = $("yawZoneBadge");
+      if (absYaw < 4) {
+        badge.textContent = "Frontal / Gegenwind";
+        badge.style.background = "rgba(52, 211, 153, 0.16)";
+        badge.style.color = "var(--green)";
+      } else if (absYaw < 11) {
+        badge.textContent = `Seitenwind ${d.yawDeg < 0 ? "Links" : "Rechts"}`;
+        badge.style.background = "rgba(251, 191, 36, 0.16)";
+        badge.style.color = "var(--amber)";
+      } else {
+        badge.textContent = `Starker Seitenwind ${d.yawDeg < 0 ? "Links" : "Rechts"}`;
+        badge.style.background = "rgba(251, 113, 133, 0.16)";
+        badge.style.color = "var(--coral)";
+      }
+    }
+
+    function pushSample() {
+      const d = state.live;
+      const now = Date.now();
+      state.history.push({
+        t: now,
+        cda: d.cda,
+        yawDeg: d.yawDeg,
+        vaKmh: d.vaMps * 3.6,
+        tempC: d.tempC,
+        powerW: d.powerW,
+      });
+      if (state.history.length > 60) state.history.shift();
+
+      state.sessionRows.push([
+        new Date(now).toISOString(),
+        d.lap,
+        d.cda.toFixed(4),
+        d.yawDeg.toFixed(2),
+        d.vaMps.toFixed(3),
+        d.vgMps.toFixed(3),
+        Math.round(d.powerW),
+        d.tempC.toFixed(2),
+        d.humidityPct.toFixed(1),
+        d.pressureHpa.toFixed(2),
+        d.rho.toFixed(4),
+        d.pitchDeg.toFixed(2),
+        d.dp1Pa.toFixed(2),
+        d.dp2Pa.toFixed(2),
+      ]);
+
+      updateTelemetryUI();
+      drawChart();
+    }
+
+    // =========================================================================
+    // Top-Down Cyclist + Animated Apparent Wind Visualization (60 FPS Canvas)
+    // =========================================================================
+    const windCanvas = $("windCanvas");
+    const wCtx = windCanvas.getContext("2d");
+
+    function initParticles() {
+      anim.particles = [];
+      for (let i = 0; i < 42; i++) {
+        anim.particles.push({
+          u: (Math.random() - 0.5) * 2.2, // lateral normalized
+          v: (Math.random() - 0.5) * 2.2, // along-flow normalized
+          len: 0.12 + Math.random() * 0.16,
+          speed: 0.75 + Math.random() * 0.5,
+          alpha: 0.25 + Math.random() * 0.45,
+        });
+      }
+    }
+
+    function yawColor(absYaw) {
+      if (absYaw < 4) return "#34d399";
+      if (absYaw < 11) return "#fbbf24";
+      return "#fb7185";
+    }
+
+    function drawTopDownCyclist(ctx, cx, cy, s) {
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      // Subtle aero wake behind rider
+      const wakeGrad = ctx.createLinearGradient(0, 20 * s, 0, 120 * s);
+      wakeGrad.addColorStop(0, "rgba(56, 189, 248, 0.14)");
+      wakeGrad.addColorStop(1, "rgba(56, 189, 248, 0)");
+      ctx.fillStyle = wakeGrad;
+      ctx.beginPath();
+      ctx.moveTo(-18 * s, 10 * s);
+      ctx.lineTo(18 * s, 10 * s);
+      ctx.lineTo(30 * s, 118 * s);
+      ctx.lineTo(-30 * s, 118 * s);
+      ctx.closePath();
+      ctx.fill();
+
+      // Front & rear wheels (thin road tires)
+      ctx.fillStyle = "#0f172a";
+      ctx.strokeStyle = "#64748b";
+      ctx.lineWidth = 2 * s;
+      ctx.beginPath();
+      ctx.roundRect(-4.5 * s, -86 * s, 9 * s, 44 * s, 4 * s);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.roundRect(-4.5 * s, 40 * s, 9 * s, 44 * s, 4 * s);
+      ctx.fill();
+      ctx.stroke();
+
+      // Pitot / AeroMeter pod mounted in front of handlebars
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.roundRect(-3 * s, -72 * s, 6 * s, 15 * s, 2 * s);
+      ctx.fill();
+      ctx.strokeStyle = "#e0f2fe";
+      ctx.lineWidth = 1.6 * s;
+      ctx.beginPath();
+      ctx.moveTo(0, -72 * s);
+      ctx.lineTo(0, -89 * s);
+      ctx.stroke();
+
+      // Frame top tube
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 4.5 * s;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(0, -52 * s);
+      ctx.lineTo(0, 52 * s);
+      ctx.stroke();
+
+      // Drop handlebars + aero extensions
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 4 * s;
+      ctx.beginPath();
+      ctx.moveTo(-28 * s, -48 * s);
+      ctx.quadraticCurveTo(0, -56 * s, 28 * s, -48 * s);
+      ctx.stroke();
+
+      // Aero bars
+      ctx.strokeStyle = "#7dd3fc";
+      ctx.lineWidth = 2.6 * s;
+      ctx.beginPath();
+      ctx.moveTo(-8 * s, -49 * s);
+      ctx.lineTo(-6 * s, -69 * s);
+      ctx.moveTo(8 * s, -49 * s);
+      ctx.lineTo(6 * s, -69 * s);
+      ctx.stroke();
+
+      // Arms (tucked aero position)
+      ctx.strokeStyle = "#3b82f6";
+      ctx.lineWidth = 9 * s;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-21 * s, -16 * s);
+      ctx.quadraticCurveTo(-18 * s, -40 * s, -9 * s, -54 * s);
+      ctx.moveTo(21 * s, -16 * s);
+      ctx.quadraticCurveTo(18 * s, -40 * s, 9 * s, -54 * s);
+      ctx.stroke();
+
+      // Torso / Shoulders & Back (aerodynamic teardrop silhouette)
+      const jerseyGrad = ctx.createLinearGradient(0, -28 * s, 0, 48 * s);
+      jerseyGrad.addColorStop(0, "#1d4ed8");
+      jerseyGrad.addColorStop(1, "#0f172a");
+      ctx.fillStyle = jerseyGrad;
+      ctx.strokeStyle = "#60a5fa";
+      ctx.lineWidth = 1.8 * s;
+      ctx.beginPath();
+      ctx.moveTo(0, -26 * s);
+      ctx.bezierCurveTo(26 * s, -24 * s, 28 * s, 6 * s, 17 * s, 32 * s);
+      ctx.quadraticCurveTo(0, 46 * s, -17 * s, 32 * s);
+      ctx.bezierCurveTo(-28 * s, 6 * s, -26 * s, -24 * s, 0, -26 * s);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Aero Helmet (teardrop)
+      ctx.fillStyle = "#f8fafc";
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 1.8 * s;
+      ctx.beginPath();
+      ctx.moveTo(0, -45 * s);
+      ctx.bezierCurveTo(13 * s, -44 * s, 14 * s, -22 * s, 0, -10 * s);
+      ctx.bezierCurveTo(-14 * s, -22 * s, -13 * s, -44 * s, 0, -45 * s);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Helmet visor stripe
+      ctx.fillStyle = "#0284c7";
+      ctx.beginPath();
+      ctx.ellipse(0, -37 * s, 8 * s, 3.2 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    let lastFrameTs = performance.now();
+    function animateWindCanvas(ts) {
+      const dt = Math.min(0.05, (ts - lastFrameTs) / 1000);
+      lastFrameTs = ts;
+
+      // Smooth interpolation toward latest BLE/demo values
+      anim.yawDeg += (state.live.yawDeg - anim.yawDeg) * Math.min(1, dt * 8);
+      anim.vaMps += (state.live.vaMps - anim.vaMps) * Math.min(1, dt * 8);
+
+      const dpr = window.devicePixelRatio || 1;
+      const w = windCanvas.width / dpr;
+      const h = windCanvas.height / dpr;
+      const cx = w / 2;
+      const cy = h / 2 + 8;
+      const r = Math.min(w, h) * 0.41;
+      const scale = r / 155;
+
+      wCtx.save();
+      wCtx.scale(dpr, dpr);
+      wCtx.clearRect(0, 0, w, h);
+
+      // Yaw angle convention:
+      // 0° = wind coming straight from top (nose of bike) -> flowing down (+Y)
+      // -Yaw = wind coming from left front -> flowing toward bottom-right
+      // +Yaw = wind coming from right front -> flowing toward bottom-left
+      const yawRad = (anim.yawDeg * Math.PI) / 180;
+      const col = yawColor(Math.abs(anim.yawDeg));
+
+      // 1. Animated wind streamlines across the wind tunnel
+      wCtx.save();
+      wCtx.translate(cx, cy);
+      wCtx.rotate(yawRad); // Local +Y aligns with flow vector (-sin(yaw), +cos(yaw))
+      const flowSpeed = Math.max(0.35, anim.vaMps / 10.0);
+
+      for (const p of anim.particles) {
+        p.v += dt * flowSpeed * p.speed * 0.85;
+        if (p.v > 1.25) {
+          p.v = -1.25;
+          p.u = (Math.random() - 0.5) * 2.1;
+        }
+        const x = p.u * r * 1.15;
+        const y1 = p.v * r * 1.15;
+        const y0 = y1 - p.len * r * Math.min(1.6, 0.7 + anim.vaMps / 16);
+
+        const grad = wCtx.createLinearGradient(x, y0, x, y1);
+        grad.addColorStop(0, "rgba(56,189,248,0)");
+        grad.addColorStop(1, col + Math.round(p.alpha * 160).toString(16).padStart(2, "0"));
+        wCtx.strokeStyle = grad;
+        wCtx.lineWidth = 1.7;
+        wCtx.beginPath();
+        wCtx.moveTo(x, y0);
+        wCtx.lineTo(x, y1);
+        wCtx.stroke();
+      }
+      wCtx.restore();
+
+      // 2. Compass reticle & Yaw angle ticks (-30° .. +30° highlighted)
+      wCtx.strokeStyle = "rgba(148, 163, 184, 0.22)";
+      wCtx.lineWidth = 1.2;
+      wCtx.beginPath();
+      wCtx.arc(cx, cy, r, 0, Math.PI * 2);
+      wCtx.stroke();
+
+      wCtx.setLineDash([4, 5]);
+      wCtx.beginPath();
+      wCtx.arc(cx, cy, r * 0.62, 0, Math.PI * 2);
+      wCtx.stroke();
+      wCtx.setLineDash([]);
+
+      // Center heading axis (0°)
+      wCtx.strokeStyle = "rgba(148, 163, 184, 0.28)";
+      wCtx.beginPath();
+      wCtx.moveTo(cx, cy - r - 8);
+      wCtx.lineTo(cx, cy + r + 8);
+      wCtx.stroke();
+
+      // Angle tick marks along upper hemisphere (-40° .. +40°)
+      wCtx.font = "600 10px -apple-system, sans-serif";
+      wCtx.textAlign = "center";
+      wCtx.textBaseline = "middle";
+      for (let deg = -40; deg <= 40; deg += 5) {
+        const rad = ((deg - 90) * Math.PI) / 180;
+        const major = deg % 10 === 0;
+        const rIn = r - (major ? 9 : 5);
+        const rOut = r + 2;
+        wCtx.strokeStyle = deg === 0 ? "#38bdf8" : major ? "rgba(203,213,225,0.6)" : "rgba(148,163,184,0.3)";
+        wCtx.lineWidth = major ? 1.6 : 1;
+        wCtx.beginPath();
+        wCtx.moveTo(cx + Math.cos(rad) * rIn, cy + Math.sin(rad) * rIn);
+        wCtx.lineTo(cx + Math.cos(rad) * rOut, cy + Math.sin(rad) * rOut);
+        wCtx.stroke();
+
+        if (major && Math.abs(deg) <= 30) {
+          const rLbl = r + 15;
+          wCtx.fillStyle = deg === 0 ? "#38bdf8" : "#94a3b8";
+          wCtx.fillText(`${deg > 0 ? "+" : ""}${deg}°`, cx + Math.cos(rad) * rLbl, cy + Math.sin(rad) * rLbl);
+        }
+      }
+
+      // 3. Shaded Yaw Sector Arc between 0° and current Yaw
+      if (Math.abs(anim.yawDeg) > 0.3) {
+        const startA = -Math.PI / 2;
+        const endA = -Math.PI / 2 + yawRad;
+        wCtx.fillStyle = col + "22";
+        wCtx.beginPath();
+        wCtx.moveTo(cx, cy);
+        wCtx.arc(cx, cy, r * 0.92, startA, endA, anim.yawDeg < 0);
+        wCtx.closePath();
+        wCtx.fill();
+
+        wCtx.strokeStyle = col;
+        wCtx.lineWidth = 2.4;
+        wCtx.beginPath();
+        wCtx.arc(cx, cy, r * 0.92, startA, endA, anim.yawDeg < 0);
+        wCtx.stroke();
+      }
+
+      // 4. Top-down Cyclist in center
+      drawTopDownCyclist(wCtx, cx, cy, scale);
+
+      // 5. Apparent Wind Vector Arrow (coming from yaw direction toward nose of bike)
+      const incomingAngle = -Math.PI / 2 + yawRad; // point on outer ring where wind comes FROM
+      const outerX = cx + Math.cos(incomingAngle) * (r * 0.96);
+      const outerY = cy + Math.sin(incomingAngle) * (r * 0.96);
+      const tipX = cx + Math.cos(incomingAngle) * (r * 0.56);
+      const tipY = cy + Math.sin(incomingAngle) * (r * 0.56);
+
+      wCtx.strokeStyle = col;
+      wCtx.fillStyle = col;
+      wCtx.lineWidth = 4;
+      wCtx.lineCap = "round";
+      wCtx.shadowColor = col;
+      wCtx.shadowBlur = 12;
+      wCtx.beginPath();
+      wCtx.moveTo(outerX, outerY);
+      wCtx.lineTo(tipX, tipY);
+      wCtx.stroke();
+
+      // Arrowhead pointing inward (direction wind blows)
+      const flowAngle = incomingAngle + Math.PI;
+      const headLen = 13;
+      wCtx.beginPath();
+      wCtx.moveTo(tipX, tipY);
+      wCtx.lineTo(tipX - headLen * Math.cos(flowAngle - 0.45), tipY - headLen * Math.sin(flowAngle - 0.45));
+      wCtx.lineTo(tipX - headLen * Math.cos(flowAngle + 0.45), tipY - headLen * Math.sin(flowAngle + 0.45));
+      wCtx.closePath();
+      wCtx.fill();
+      wCtx.shadowBlur = 0;
+
+      // Floating angle pill near arrow origin
+      const pillX = cx + Math.cos(incomingAngle) * (r * 0.78);
+      const pillY = cy + Math.sin(incomingAngle) * (r * 0.78);
+      const lblText = `${anim.yawDeg >= 0 ? "+" : ""}${anim.yawDeg.toFixed(1)}°`;
+      wCtx.font = "700 11px -apple-system, sans-serif";
+      const tw = wCtx.measureText(lblText).width + 14;
+      wCtx.fillStyle = "rgba(11, 15, 23, 0.88)";
+      wCtx.strokeStyle = col;
+      wCtx.lineWidth = 1.4;
+      wCtx.beginPath();
+      wCtx.roundRect(pillX - tw / 2, pillY - 11, tw, 22, 11);
+      wCtx.fill();
+      wCtx.stroke();
+      wCtx.fillStyle = "#f8fafc";
+      wCtx.fillText(lblText, pillX, pillY + 0.5);
+
+      // Left / Right labels
+      wCtx.fillStyle = "rgba(148, 163, 184, 0.55)";
+      wCtx.font = "700 10px -apple-system, sans-serif";
+      wCtx.fillText("LINKS", 26, cy);
+      wCtx.fillText("RECHTS", w - 30, cy);
+
+      wCtx.restore();
+      requestAnimationFrame(animateWindCanvas);
+    }
+
+    // =========================================================================
+    // Rolling 60s Live Chart (Canvas)
+    // =========================================================================
+    const chartCanvas = $("chartCanvas");
+    const cCtx = chartCanvas.getContext("2d");
+
+    function drawChart() {
+      const dpr = window.devicePixelRatio || 1;
+      const w = chartCanvas.width / dpr;
+      const h = chartCanvas.height / dpr;
+      const pad = { top: 14, right: 12, bottom: 20, left: 38 };
+      const pw = w - pad.left - pad.right;
+      const ph = h - pad.top - pad.bottom;
+
+      cCtx.save();
+      cCtx.scale(dpr, dpr);
+      cCtx.clearRect(0, 0, w, h);
+
+      // Horizontal grid lines (CdA scale 0.15 .. 0.35)
+      cCtx.strokeStyle = "rgba(148,163,184,0.14)";
+      cCtx.fillStyle = "#8b9bb8";
+      cCtx.font = "600 10px -apple-system, sans-serif";
+      cCtx.textAlign = "right";
+      cCtx.textBaseline = "middle";
+
+      const ticks = [0.15, 0.20, 0.25, 0.30, 0.35];
+      for (const v of ticks) {
+        const y = pad.top + ph * (1 - (v - 0.15) / 0.20);
+        cCtx.beginPath();
+        cCtx.moveTo(pad.left, y);
+        cCtx.lineTo(w - pad.right, y);
+        cCtx.stroke();
+        cCtx.fillText(v.toFixed(2), pad.left - 6, y);
+      }
+
+      if (state.history.length < 2) {
+        cCtx.fillStyle = "#64748b";
+        cCtx.textAlign = "center";
+        cCtx.fillText("Warte auf Live-Daten (BLE verbinden oder Demo starten)...", w / 2, h / 2);
+        cCtx.restore();
+        return;
+      }
+
+      const plotSeries = (getter, minV, maxV, color, lineW) => {
+        cCtx.strokeStyle = color;
+        cCtx.lineWidth = lineW;
+        cCtx.beginPath();
+        state.history.forEach((pt, idx) => {
+          const x = pad.left + (idx / 59) * pw;
+          const norm = Math.max(0, Math.min(1, (getter(pt) - minV) / (maxV - minV)));
+          const y = pad.top + ph * (1 - norm);
+          if (idx === 0) cCtx.moveTo(x, y);
+          else cCtx.lineTo(x, y);
+        });
+        cCtx.stroke();
+      };
+
+      // Va (10..55 km/h), Yaw (-25..+25°), CdA (0.15..0.35 m²)
+      plotSeries((p) => p.vaKmh, 10, 55, "rgba(52, 211, 153, 0.8)", 1.7);
+      plotSeries((p) => p.yawDeg, -25, 25, "rgba(251, 191, 36, 0.85)", 1.7);
+      plotSeries((p) => p.cda, 0.15, 0.35, "#38bdf8", 2.5);
+
+      cCtx.restore();
+    }
+
+    function resizeCanvases() {
+      const dpr = window.devicePixelRatio || 1;
+      for (const cv of [windCanvas, chartCanvas]) {
+        const rect = cv.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          cv.width = Math.round(rect.width * dpr);
+          cv.height = Math.round(rect.height * dpr);
+        }
+      }
+      drawChart();
+    }
+    window.addEventListener("resize", resizeCanvases);
+
+    // =========================================================================
+    // Web Bluetooth Connection (ESP32-S3 Custom GATT Service)
+    // =========================================================================
+    function handleAeroNotification(event) {
+      const dv = event.target.value;
+      if (dv.byteLength < 6) return;
+      state.live.cda    = dv.getUint16(0, true) / 1000.0;
+      state.live.yawDeg = dv.getInt16(2, true) / 10.0;
+      state.live.vaMps  = dv.getUint16(4, true) / 100.0;
+      pushSample();
+    }
+
+    function handleExtTelemetryNotification(event) {
+      // Planned 22-byte Little-Endian extended packet from ESP32-S3 (Step 2):
+      // [0..1]  uint16 powerW
+      // [2..3]  uint16 vgMps * 100
+      // [4..5]  int16  tempC * 100
+      // [6..7]  uint16 humidityPct * 10
+      // [8..9]  uint16 pressureHpa * 10
+      // [10..11] uint16 rho * 1000
+      // [12..13] int16  pitchDeg * 10
+      // [14..15] int16  dp1Pa * 10
+      // [16..17] int16  dp2Pa * 10
+      // [18]     uint8  gpsSats
+      // [19]     uint8  lap
+      // [20]     uint8  flags (bit0 = pmConnected)
+      const dv = event.target.value;
+      if (dv.byteLength < 21) return;
+      state.live.powerW      = dv.getUint16(0, true);
+      state.live.vgMps       = dv.getUint16(2, true) / 100.0;
+      state.live.tempC       = dv.getInt16(4, true) / 100.0;
+      state.live.humidityPct = dv.getUint16(6, true) / 10.0;
+      state.live.pressureHpa = dv.getUint16(8, true) / 10.0;
+      state.live.rho         = dv.getUint16(10, true) / 1000.0;
+      state.live.pitchDeg    = dv.getInt16(12, true) / 10.0;
+      state.live.dp1Pa       = dv.getInt16(14, true) / 10.0;
+      state.live.dp2Pa       = dv.getInt16(16, true) / 10.0;
+      state.live.sats        = dv.getUint8(18);
+      state.live.lap         = dv.getUint8(19);
+      state.live.pmConnected = (dv.getUint8(20) & 0x01) !== 0;
+      updateTelemetryUI();
+    }
+
+    let bleDlBuffer = [];
+    let bleDlPath = "";
+
+    function handleControlNotification(event) {
+      const text = new TextDecoder().decode(event.target.value);
+      let msg;
+      try {
+        msg = JSON.parse(text);
+      } catch (e) {
+        console.warn("CTRL JSON parse error:", text);
+        return;
+      }
+
+      if (msg.type === "ack") {
+        showToast(msg.msg || `Befehl ${msg.cmd}: ${msg.ok ? "OK" : "Fehler"}`);
+      } else if (msg.type === "config") {
+        if (typeof msg.total_mass_kg === "number") $("cfgMass").value = msg.total_mass_kg.toFixed(1);
+        if (typeof msg.crr === "number") $("cfgCrr").value = msg.crr.toFixed(4);
+        if (typeof msg.drivetrain_loss === "number") $("cfgLoss").value = (msg.drivetrain_loss * 100).toFixed(1);
+        if (typeof msg.pitot_cal_factor === "number") $("cfgPitot").value = msg.pitot_cal_factor.toFixed(2);
+        if (typeof msg.yaw_cal_factor === "number") $("cfgYaw").value = msg.yaw_cal_factor.toFixed(2);
+        if (typeof msg.cda_smooth_sec === "number") $("cfgSmooth").value = Math.round(msg.cda_smooth_sec);
+        $("pairedPmMac").textContent = msg.pm_mac ? msg.pm_mac : "(kein Powermeter gespeichert)";
+      } else if (msg.type === "pm_list" && Array.isArray(msg.devices)) {
+        const tbody = $("pmTableBody");
+        if (msg.devices.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" style="color:var(--muted);">Keine BLE-Powermeter (0x1818) in Reichweite gefunden.</td></tr>`;
+        } else {
+          tbody.innerHTML = msg.devices.map((d) => {
+            const safeName = String(d.name || "BLE Powermeter").replace(/[<>'"]/g, "");
+            const safeMac = String(d.mac || "").replace(/[<>'"]/g, "");
+            return `<tr>
+              <td>${safeName}</td>
+              <td><code>${safeMac}</code></td>
+              <td>${d.rssi} dBm</td>
+              <td><span class="badge">Gefunden</span></td>
+              <td style="text-align:right;"><button class="btn-primary" onclick="pairPowermeter('${safeMac}','${safeName}')">Koppeln &amp; Speichern</button></td>
+            </tr>`;
+          }).join("");
+        }
+        showToast(`${msg.devices.length} Powermeter gefunden`);
+      } else if (msg.type === "file_list" && Array.isArray(msg.files)) {
+        const tbody = $("sdFileTable");
+        if (msg.files.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="4" style="color:var(--muted);">Keine CSV-Dateien auf der microSD gefunden.</td></tr>`;
+        } else {
+          tbody.innerHTML = msg.files.map((f) => {
+            const kb = Math.max(1, Math.round((f.size || 0) / 1024));
+            const sizeStr = kb >= 1024 ? `${(kb / 1024).toFixed(2)} MB` : `${kb} KB`;
+            const mins = Math.max(1, Math.round((f.size || 0) / (25 * 110 * 60)));
+            const safePath = String(f.path || "").replace(/[<>'"]/g, "");
+            return `<tr>
+              <td><code>${safePath}</code></td>
+              <td>${sizeStr}</td>
+              <td>~${mins} min</td>
+              <td style="text-align:right;"><button class="btn-primary" onclick="downloadSdFile('${safePath}', ${kb})">Per BLE laden</button></td>
+            </tr>`;
+          }).join("");
+        }
+      } else if (msg.type === "file_chunk") {
+        bleDlBuffer.push(msg.data || "");
+        const total = Math.max(1, msg.total || 1);
+        const pct = Math.min(100, Math.round((((msg.offset || 0) + (msg.data || "").length) / total) * 100));
+        $("dlProgressWrap").classList.add("visible");
+        $("dlProgressFill").style.width = pct + "%";
+        $("dlStatusText").textContent = `Lade ${msg.path} über BLE (${pct}%)...`;
+      } else if (msg.type === "file_end") {
+        const content = bleDlBuffer.join("");
+        const blob = new Blob([content], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = (msg.path || bleDlPath || "aero_log.csv").replace(/^\//, "");
+        a.click();
+        URL.revokeObjectURL(url);
+        bleDlBuffer = [];
+        $("dlProgressFill").style.width = "100%";
+        $("dlStatusText").textContent = `Fertig: ${msg.path} (${msg.total} Bytes) gespeichert.`;
+        showToast(`CSV heruntergeladen: ${msg.path}`);
+      }
+    }
+
+    async function sendControlCommand(payloadObj) {
+      if (state.mode === "ble" && state.ctrlChar) {
+        const bytes = new TextEncoder().encode(JSON.stringify(payloadObj));
+        await state.ctrlChar.writeValue(bytes);
+        return true;
+      }
+      return false;
+    }
+
+    async function toggleBleConnection() {
+      if (state.mode === "ble" && state.bleDevice) {
+        state.bleDevice.gatt.disconnect();
+        setConnectionUI("disconnected", "Getrennt");
+        showToast("BLE-Verbindung getrennt");
+        return;
+      }
+
+      if (!navigator.bluetooth) {
+        showToast("Web Bluetooth wird in diesem Browser nicht unterstützt (nutze Chrome/Edge)");
+        return;
+      }
+
+      stopDemo();
+
+      try {
+        showToast("Suche nach AeroMeter-DIY...");
+        const device = await navigator.bluetooth.requestDevice({
+          filters: [{ name: "AeroMeter-DIY" }, { services: [BLE_UUID.SERVICE] }],
+          optionalServices: [BLE_UUID.SERVICE],
+        });
+
+        state.bleDevice = device;
+        device.addEventListener("gattserverdisconnected", () => {
+          setConnectionUI("disconnected", "Verbindung verloren");
+          showToast("AeroMeter-DIY getrennt");
+        });
+
+        const server = await device.gatt.connect();
+        const service = await server.getPrimaryService(BLE_UUID.SERVICE);
+
+        // 1. Mandatory 6-Byte Aero Data Characteristic
+        state.aeroChar = await service.getCharacteristic(BLE_UUID.AERO_DATA);
+        await state.aeroChar.startNotifications();
+        state.aeroChar.addEventListener("characteristicvaluechanged", handleAeroNotification);
+
+        // 2. Optional Extended Telemetry Characteristic (Temp, Power, Vg, etc.)
+        try {
+          state.extChar = await service.getCharacteristic(BLE_UUID.EXT_TELEMETRY);
+          await state.extChar.startNotifications();
+          state.extChar.addEventListener("characteristicvaluechanged", handleExtTelemetryNotification);
+        } catch (_) {
+          state.extChar = null;
+        }
+
+        // 3. Optional Control Characteristic (Calibration, Config, PM Pairing, CSV)
+        try {
+          state.ctrlChar = await service.getCharacteristic(BLE_UUID.CONTROL);
+          await state.ctrlChar.startNotifications();
+          state.ctrlChar.addEventListener("characteristicvaluechanged", handleControlNotification);
+        } catch (_) {
+          state.ctrlChar = null;
+        }
+
+        setConnectionUI("ble", `Verbunden: ${device.name || "AeroMeter-DIY"}`);
+        showToast("Erfolgreich mit AeroMeter-DIY verbunden!");
+
+        // Fetch current config & SD file list from ESP32-S3
+        await sendControlCommand({ cmd: "get_config" });
+        setTimeout(() => sendControlCommand({ cmd: "list_files" }), 250);
+      } catch (err) {
+        console.warn("BLE connect error:", err);
+        showToast("BLE-Verbindung abgebrochen: " + err.message);
+      }
+    }
+
+    // =========================================================================
+    // Demo Simulation Mode (lets you inspect & test the full UI without hardware)
+    // =========================================================================
+    function computeAirDensity(tempC, rhPct, pressHpa) {
+      const es = 6.1078 * Math.pow(10, (7.5 * tempC) / (tempC + 237.3)); // hPa
+      const pv = (rhPct / 100) * es * 100; // Pa
+      const pd = pressHpa * 100 - pv;      // Pa
+      const tk = tempC + 273.15;
+      return pd / (287.058 * tk) + pv / (461.495 * tk);
+    }
+
+    function stepDemo() {
+      state.demoT += 1;
+      const auto = $("chkAutoWind").checked;
+
+      let yaw, vaKmh, tempC;
+      if (auto) {
+        yaw = Math.sin(state.demoT * 0.14) * 11.5 + Math.cos(state.demoT * 0.37) * 3.0;
+        vaKmh = 37.5 + Math.sin(state.demoT * 0.11) * 4.5 + (Math.random() - 0.5) * 0.8;
+        tempC = parseFloat($("rngTemp").value) + Math.sin(state.demoT * 0.04) * 0.2;
+        $("rngYaw").value = yaw.toFixed(1);
+        $("rngYawVal").textContent = `${yaw >= 0 ? "+" : ""}${yaw.toFixed(1)}°`;
+        $("rngVa").value = vaKmh.toFixed(1);
+        $("rngVaVal").textContent = `${vaKmh.toFixed(1)} km/h`;
+      } else {
+        yaw = parseFloat($("rngYaw").value);
+        vaKmh = parseFloat($("rngVa").value);
+        tempC = parseFloat($("rngTemp").value);
+      }
+
+      const vaMps = vaKmh / 3.6;
+      const vgMps = Math.max(4.0, vaMps - 0.65 * Math.cos((yaw * Math.PI) / 180));
+      const rh = 53 + Math.sin(state.demoT * 0.05) * 2.5;
+      const press = 1013.4;
+      const rho = computeAirDensity(tempC, rh, press);
+
+      // Realistic CdA curve (slight yaw sailing effect around 6-10°)
+      const yawEffect = -0.008 * Math.sin(Math.min(1, Math.abs(yaw) / 14) * Math.PI);
+      const cda = 0.222 + yawEffect + (Math.random() - 0.5) * 0.005;
+
+      const dp1 = 0.5 * rho * vaMps * vaMps;
+      const dp2 = dp1 * Math.sin((yaw * Math.PI) / 180) * 1.45;
+      const powerW = 0.5 * rho * cda * vaMps * vaMps * vgMps + 78.5 * 9.81 * 0.0038 * vgMps;
+
+      Object.assign(state.live, {
+        cda,
+        yawDeg: yaw,
+        vaMps,
+        vgMps,
+        powerW,
+        tempC,
+        humidityPct: rh,
+        pressureHpa: press,
+        rho,
+        pitchDeg: Math.sin(state.demoT * 0.09) * 1.2,
+        dp1Pa: dp1,
+        dp2Pa: dp2,
+        sats: 11,
+        pmConnected: true,
+      });
+
+      pushSample();
+    }
+
+    function startDemo() {
+      if (state.mode === "ble" && state.bleDevice) state.bleDevice.gatt.disconnect();
+      setConnectionUI("demo", "Demo-Simulation (1 Hz)");
+      stepDemo();
+      state.demoTimer = setInterval(stepDemo, 1000);
+      showToast("Demo-Modus gestartet");
+    }
+
+    function stopDemo() {
+      if (state.demoTimer) {
+        clearInterval(state.demoTimer);
+        state.demoTimer = null;
+      }
+      if (state.mode === "demo") {
+        setConnectionUI("disconnected", "Getrennt");
+      }
+    }
+
+    // =========================================================================
+    // Interactive Actions (Calibration, Powermeter, CSV)
+    // =========================================================================
+    $("btnConnect").addEventListener("click", toggleBleConnection);
+    $("btnDemo").addEventListener("click", () => (state.mode === "demo" ? stopDemo() : startDemo()));
+
+    ["rngYaw", "rngVa", "rngTemp"].forEach((id) => {
+      $(id).addEventListener("input", () => {
+        if (id !== "rngTemp") $("chkAutoWind").checked = false;
+        $("rngYawVal").textContent = `${parseFloat($("rngYaw").value) >= 0 ? "+" : ""}${parseFloat($("rngYaw").value).toFixed(1)}°`;
+        $("rngVaVal").textContent = `${parseFloat($("rngVa").value).toFixed(1)} km/h`;
+        $("rngTempVal").textContent = `${parseFloat($("rngTemp").value).toFixed(1)} °C`;
+        if (state.mode === "demo") stepDemo();
+      });
+    });
+
+    async function markLap() {
+      state.live.lap += 1;
+      await sendControlCommand({ cmd: "mark_lap" });
+      updateTelemetryUI();
+      showToast(`Lap #${state.live.lap} gesetzt`);
+    }
+    $("btnLap").addEventListener("click", markLap);
+    $("btnCalLap").addEventListener("click", markLap);
+
+    $("btnZeroDp").addEventListener("click", async () => {
+      const sent = await sendControlCommand({ cmd: "zero_dp" });
+      state.live.dp1Pa = 0;
+      state.live.dp2Pa = 0;
+      updateTelemetryUI();
+      showToast(sent ? "SDP810 Nullpunkt auf ESP32 kalibriert" : "Demo: SDP810 Nullpunkt auf 0,0 Pa gesetzt");
+    });
+
+    $("btnZeroImu").addEventListener("click", async () => {
+      const sent = await sendControlCommand({ cmd: "zero_imu" });
+      state.live.pitchDeg = 0;
+      updateTelemetryUI();
+      showToast(sent ? "IMU Pitch-Referenz gespeichert" : "Demo: IMU Pitch auf 0,0° genullt");
+    });
+
+    $("btnSaveCfg").addEventListener("click", async () => {
+      const cfg = {
+        cmd: "set_config",
+        total_mass_kg: parseFloat($("cfgMass").value),
+        crr: parseFloat($("cfgCrr").value),
+        drivetrain_loss: parseFloat($("cfgLoss").value) / 100.0,
+        pitot_cal_factor: parseFloat($("cfgPitot").value),
+        yaw_cal_factor: parseFloat($("cfgYaw").value),
+        cda_smooth_sec: parseFloat($("cfgSmooth").value),
+      };
+      const sent = await sendControlCommand(cfg);
+      showToast(sent ? "config.json auf ESP32 gespeichert" : "Demo: Parameter lokal übernommen");
+    });
+
+    $("btnLoadCfg").addEventListener("click", async () => {
+      const sent = await sendControlCommand({ cmd: "get_config" });
+      showToast(sent ? "Lade config.json vom ESP32..." : "Demo: Standard-Konfiguration angezeigt");
+    });
+
+    $("btnScanPm").addEventListener("click", async () => {
+      const sent = await sendControlCommand({ cmd: "scan_pm" });
+      showToast(sent ? "ESP32 scannt nach BLE-Powermetern (0x1818)..." : "Demo: Powermeter-Liste aktualisiert");
+    });
+
+    window.pairPowermeter = async function (mac, name) {
+      await sendControlCommand({ cmd: "pair_pm", mac });
+      $("pairedPmMac").textContent = `${mac} (${name})`;
+      showToast(`Powermeter gespeichert: ${name}`);
+    };
+
+    window.downloadSdFile = async function (path, sizeKb) {
+      bleDlBuffer = [];
+      bleDlPath = path;
+      const bar = $("dlProgressWrap");
+      const fill = $("dlProgressFill");
+      const txt = $("dlStatusText");
+      bar.classList.add("visible");
+      fill.style.width = "0%";
+
+      const sent = await sendControlCommand({ cmd: "download_file", path });
+      if (sent) {
+        txt.textContent = `Fordere ${path} vom ESP32-S3 an...`;
+        return;
+      }
+
+      // Demo fallback progress bar
+      let pct = 0;
+      const timer = setInterval(() => {
+        pct = Math.min(100, pct + 14);
+        fill.style.width = pct + "%";
+        txt.textContent = `Demo-Download ${path} (${Math.round((sizeKb * pct) / 100)} / ${sizeKb} KB)...`;
+        if (pct >= 100) {
+          clearInterval(timer);
+          txt.textContent = `Demo fertig: ${path}`;
+          showToast(`Demo-Download abgeschlossen: ${path}`);
+        }
+      }, 180);
+    };
+
+    window.triggerWifiMode = async function () {
+      const sent = await sendControlCommand({ cmd: "start_wifi" });
+      showToast(sent ? "Wi-Fi Transfer-AP (AeroMeter-AP) gestartet" : "Demo: Wi-Fi AP 'AeroMeter-AP' -> http://192.168.4.1");
+    };
+    $("btnWifiMode").addEventListener("click", window.triggerWifiMode);
+    $("btnRefreshFiles").addEventListener("click", async () => {
+      await sendControlCommand({ cmd: "list_files" });
+      showToast("Dateiliste aktualisiert");
+    });
+
+    $("btnExportLiveCsv").addEventListener("click", () => {
+      if (!state.sessionRows.length) {
+        showToast("Noch keine Live-Daten vorhanden");
+        return;
+      }
+      const header = "timestamp,lap,cda_m2,yaw_deg,va_mps,vg_mps,power_w,temp_c,rh_pct,press_hpa,rho_kgm3,pitch_deg,dp1_pa,dp2_pa";
+      const csv = [header, ...state.sessionRows.map((r) => r.join(","))].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `aerometer_live_${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Live-Session als CSV exportiert");
+    });
+
+    // =========================================================================
+    // Startup
+    // =========================================================================
+    initParticles();
+    resizeCanvases();
+    requestAnimationFrame(animateWindCanvas);
+    startDemo(); // Start in Demo mode automatically so you can inspect the UI right away
+  </script>
+</body>
+</html>
