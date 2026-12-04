@@ -113,8 +113,6 @@
     }
     .status-pill.connected { color: var(--green); border-color: rgba(52, 211, 153, 0.4); }
     .status-pill.connected .dot { background: var(--green); box-shadow: 0 0 8px var(--green); }
-    .status-pill.demo { color: var(--amber); border-color: rgba(251, 191, 36, 0.4); }
-    .status-pill.demo .dot { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
 
     button {
       cursor: pointer;
@@ -461,35 +459,6 @@
       transition: width 0.15s linear;
     }
 
-    /* Demo Sliders Bar */
-    .demo-bar {
-      display: none;
-      margin-bottom: 16px;
-      padding: 12px 16px;
-      background: rgba(251, 191, 36, 0.08);
-      border: 1px solid rgba(251, 191, 36, 0.35);
-      border-radius: var(--radius);
-      gap: 16px;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .demo-bar.visible { display: flex; }
-    .demo-controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 16px;
-      align-items: center;
-    }
-    .demo-slider {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.8rem;
-      color: var(--amber);
-    }
-    .demo-slider input[type="range"] { accent-color: var(--amber); }
-
     /* Toast */
     .toast {
       position: fixed;
@@ -529,34 +498,9 @@
           <span class="dot"></span>
           <span id="statusText">Getrennt</span>
         </div>
-        <button id="btnDemo" class="btn-amber">Demo-Modus starten</button>
         <button id="btnConnect" class="btn-primary">Mit AeroMeter verbinden (BLE)</button>
       </div>
     </header>
-
-    <!-- DEMO INTERACTIVE SLIDERS (only visible in Demo mode) -->
-    <div id="demoBar" class="demo-bar">
-      <div style="font-size:0.82rem; color:var(--amber); font-weight:700;">
-        Demo-Simulation aktiv (Auto-Wind oder manuell steuern):
-      </div>
-      <div class="demo-controls">
-        <label class="demo-slider">
-          <input type="checkbox" id="chkAutoWind" checked /> Auto-Wind
-        </label>
-        <label class="demo-slider">
-          Yaw: <input type="range" id="rngYaw" min="-25" max="25" step="0.5" value="-6" />
-          <span id="rngYawVal">-6.0°</span>
-        </label>
-        <label class="demo-slider">
-          Va: <input type="range" id="rngVa" min="15" max="55" step="0.5" value="38" />
-          <span id="rngVaVal">38.0 km/h</span>
-        </label>
-        <label class="demo-slider">
-          Temp: <input type="range" id="rngTemp" min="0" max="40" step="0.5" value="18.5" />
-          <span id="rngTempVal">18.5 °C</span>
-        </label>
-      </div>
-    </div>
 
     <!-- NAVIGATION TABS -->
     <nav class="tabs">
@@ -753,7 +697,7 @@
           <div>
             <span class="card-title">BLE Powermeter-Verwaltung (Service 0x1818)</span>
             <p style="font-size:0.8rem; color:var(--muted); margin-top:4px;">
-              Gespeichert im ESP32: <strong id="pairedPmMac" style="color:var(--text);">D4:8A:FC:12:9B:04 (Assioma DUO)</strong>
+              Gespeichert im ESP32: <strong id="pairedPmMac" style="color:var(--text);">(nicht verbunden)</strong>
             </p>
           </div>
           <button id="btnScanPm" class="btn-primary">Powermeter scannen</button>
@@ -771,18 +715,7 @@
           </thead>
           <tbody id="pmTableBody">
             <tr>
-              <td>Favero Assioma DUO</td>
-              <td><code>D4:8A:FC:12:9B:04</code></td>
-              <td>-58 dBm</td>
-              <td><span class="badge ok">Verbunden</span></td>
-              <td style="text-align:right;"><button class="btn-green" onclick="pairPowermeter('D4:8A:FC:12:9B:04','Favero Assioma DUO')">Aktiv</button></td>
-            </tr>
-            <tr>
-              <td>Quarq DZero DUB</td>
-              <td><code>E1:44:9A:02:7C:11</code></td>
-              <td>-74 dBm</td>
-              <td><span class="badge">Gefunden</span></td>
-              <td style="text-align:right;"><button onclick="pairPowermeter('E1:44:9A:02:7C:11','Quarq DZero DUB')">Koppeln &amp; Speichern</button></td>
+              <td colspan="5" style="color:var(--muted);">Mit AeroMeter-DIY (BLE) verbinden und auf „Powermeter scannen“ klicken.</td>
             </tr>
           </tbody>
         </table>
@@ -822,22 +755,7 @@
           </thead>
           <tbody id="sdFileTable">
             <tr>
-              <td><code>/aero_20261201_01.csv</code></td>
-              <td>482 KB</td>
-              <td>~4 min</td>
-              <td style="text-align:right;"><button class="btn-primary" onclick="downloadSdFile('/aero_20261201_01.csv', 482)">Per BLE laden</button></td>
-            </tr>
-            <tr>
-              <td><code>/aero_20261201_02.csv</code></td>
-              <td>1.34 MB</td>
-              <td>~11 min</td>
-              <td style="text-align:right;"><button class="btn-primary" onclick="downloadSdFile('/aero_20261201_02.csv', 1340)">Per BLE laden</button></td>
-            </tr>
-            <tr>
-              <td><code>/aero_20261130_long.csv</code></td>
-              <td>14.8 MB</td>
-              <td>~2 h 05 min</td>
-              <td style="text-align:right;"><button class="btn-amber" onclick="triggerWifiMode()">Empfohlen: Wi-Fi</button></td>
+              <td colspan="4" style="color:var(--muted);">Mit AeroMeter-DIY (BLE) verbinden, um microSD-Dateien zu laden.</td>
             </tr>
           </tbody>
         </table>
@@ -862,29 +780,27 @@
     // Application State
     // =========================================================================
     const state = {
-      mode: "disconnected", // "disconnected" | "ble" | "demo"
+      mode: "disconnected", // "disconnected" | "ble"
       bleDevice: null,
       aeroChar: null,
       extChar: null,
       ctrlChar: null,
-      demoTimer: null,
-      demoT: 0,
       live: {
-        cda: 0.218,
-        yawDeg: -6.0,
-        vaMps: 10.55,
-        vgMps: 9.95,
-        powerW: 265,
-        tempC: 18.5,
-        humidityPct: 54.0,
-        pressureHpa: 1013.2,
-        rho: 1.205,
-        pitchDeg: 0.4,
-        dp1Pa: 67.1,
-        dp2Pa: -11.4,
-        sats: 9,
+        cda: 0.0,
+        yawDeg: 0.0,
+        vaMps: 0.0,
+        vgMps: 0.0,
+        powerW: 0,
+        tempC: 0.0,
+        humidityPct: 0.0,
+        pressureHpa: 0.0,
+        rho: 0.0,
+        pitchDeg: 0.0,
+        dp1Pa: 0.0,
+        dp2Pa: 0.0,
+        sats: 0,
         lap: 1,
-        pmConnected: true,
+        pmConnected: false,
       },
       history: [],     // { t, cda, yawDeg, vaKmh, tempC, powerW }
       sessionRows: [], // for local CSV export
@@ -892,8 +808,8 @@
 
     // Smooth visual interpolation targets for 60 FPS canvas animation
     const anim = {
-      yawDeg: -6.0,
-      vaMps: 10.55,
+      yawDeg: 0.0,
+      vaMps: 0.0,
       particles: [],
     };
 
@@ -913,12 +829,9 @@
     function setConnectionUI(mode, label) {
       state.mode = mode;
       const pill = $("statusPill");
-      pill.classList.remove("connected", "demo");
+      pill.classList.remove("connected");
       if (mode === "ble") pill.classList.add("connected");
-      if (mode === "demo") pill.classList.add("demo");
       $("statusText").textContent = label;
-      $("demoBar").classList.toggle("visible", mode === "demo");
-      $("btnDemo").textContent = mode === "demo" ? "Demo stoppen" : "Demo-Modus starten";
       $("btnConnect").textContent = mode === "ble" ? "BLE trennen" : "Mit AeroMeter verbinden (BLE)";
     }
 
@@ -1178,7 +1091,7 @@
       const dt = Math.min(0.05, (ts - lastFrameTs) / 1000);
       lastFrameTs = ts;
 
-      // Smooth interpolation toward latest BLE/demo values
+      // Smooth interpolation toward latest BLE values
       anim.yawDeg += (state.live.yawDeg - anim.yawDeg) * Math.min(1, dt * 8);
       anim.vaMps += (state.live.vaMps - anim.vaMps) * Math.min(1, dt * 8);
 
@@ -1200,34 +1113,37 @@
       // +Yaw = wind coming from right front -> flowing toward bottom-left
       const yawRad = (anim.yawDeg * Math.PI) / 180;
       const col = yawColor(Math.abs(anim.yawDeg));
+      const hasWind = (state.mode === "ble" && anim.vaMps > 0.3);
 
-      // 1. Animated wind streamlines across the wind tunnel
-      wCtx.save();
-      wCtx.translate(cx, cy);
-      wCtx.rotate(yawRad); // Local +Y aligns with flow vector (-sin(yaw), +cos(yaw))
-      const flowSpeed = Math.max(0.35, anim.vaMps / 10.0);
+      // 1. Animated wind streamlines (only when real airflow is measured over BLE)
+      if (hasWind) {
+        wCtx.save();
+        wCtx.translate(cx, cy);
+        wCtx.rotate(yawRad); // Local +Y aligns with flow vector (-sin(yaw), +cos(yaw))
+        const flowSpeed = Math.max(0.2, anim.vaMps / 10.0);
 
-      for (const p of anim.particles) {
-        p.v += dt * flowSpeed * p.speed * 0.85;
-        if (p.v > 1.25) {
-          p.v = -1.25;
-          p.u = (Math.random() - 0.5) * 2.1;
+        for (const p of anim.particles) {
+          p.v += dt * flowSpeed * p.speed * 0.85;
+          if (p.v > 1.25) {
+            p.v = -1.25;
+            p.u = (Math.random() - 0.5) * 2.1;
+          }
+          const x = p.u * r * 1.15;
+          const y1 = p.v * r * 1.15;
+          const y0 = y1 - p.len * r * Math.min(1.6, 0.7 + anim.vaMps / 16);
+
+          const grad = wCtx.createLinearGradient(x, y0, x, y1);
+          grad.addColorStop(0, "rgba(56,189,248,0)");
+          grad.addColorStop(1, col + Math.round(p.alpha * 160).toString(16).padStart(2, "0"));
+          wCtx.strokeStyle = grad;
+          wCtx.lineWidth = 1.7;
+          wCtx.beginPath();
+          wCtx.moveTo(x, y0);
+          wCtx.lineTo(x, y1);
+          wCtx.stroke();
         }
-        const x = p.u * r * 1.15;
-        const y1 = p.v * r * 1.15;
-        const y0 = y1 - p.len * r * Math.min(1.6, 0.7 + anim.vaMps / 16);
-
-        const grad = wCtx.createLinearGradient(x, y0, x, y1);
-        grad.addColorStop(0, "rgba(56,189,248,0)");
-        grad.addColorStop(1, col + Math.round(p.alpha * 160).toString(16).padStart(2, "0"));
-        wCtx.strokeStyle = grad;
-        wCtx.lineWidth = 1.7;
-        wCtx.beginPath();
-        wCtx.moveTo(x, y0);
-        wCtx.lineTo(x, y1);
-        wCtx.stroke();
+        wCtx.restore();
       }
-      wCtx.restore();
 
       // 2. Compass reticle & Yaw angle ticks (-30° .. +30° highlighted)
       wCtx.strokeStyle = "rgba(148, 163, 184, 0.22)";
@@ -1272,8 +1188,8 @@
         }
       }
 
-      // 3. Shaded Yaw Sector Arc between 0° and current Yaw
-      if (Math.abs(anim.yawDeg) > 0.3) {
+      // 3. Shaded Yaw Sector Arc between 0° and current Yaw (only when airflow is present)
+      if (hasWind && Math.abs(anim.yawDeg) > 0.3) {
         const startA = -Math.PI / 2;
         const endA = -Math.PI / 2 + yawRad;
         wCtx.fillStyle = col + "22";
@@ -1293,50 +1209,50 @@
       // 4. Top-down Cyclist in center
       drawTopDownCyclist(wCtx, cx, cy, scale);
 
-      // 5. Apparent Wind Vector Arrow (coming from yaw direction toward nose of bike)
-      const incomingAngle = -Math.PI / 2 + yawRad; // point on outer ring where wind comes FROM
-      const outerX = cx + Math.cos(incomingAngle) * (r * 0.96);
-      const outerY = cy + Math.sin(incomingAngle) * (r * 0.96);
-      const tipX = cx + Math.cos(incomingAngle) * (r * 0.56);
-      const tipY = cy + Math.sin(incomingAngle) * (r * 0.56);
+      // 5. Apparent Wind Vector Arrow (only when real airflow is measured over BLE)
+      if (hasWind) {
+        const incomingAngle = -Math.PI / 2 + yawRad;
+        const outerX = cx + Math.cos(incomingAngle) * (r * 0.96);
+        const outerY = cy + Math.sin(incomingAngle) * (r * 0.96);
+        const tipX = cx + Math.cos(incomingAngle) * (r * 0.56);
+        const tipY = cy + Math.sin(incomingAngle) * (r * 0.56);
 
-      wCtx.strokeStyle = col;
-      wCtx.fillStyle = col;
-      wCtx.lineWidth = 4;
-      wCtx.lineCap = "round";
-      wCtx.shadowColor = col;
-      wCtx.shadowBlur = 12;
-      wCtx.beginPath();
-      wCtx.moveTo(outerX, outerY);
-      wCtx.lineTo(tipX, tipY);
-      wCtx.stroke();
+        wCtx.strokeStyle = col;
+        wCtx.fillStyle = col;
+        wCtx.lineWidth = 4;
+        wCtx.lineCap = "round";
+        wCtx.shadowColor = col;
+        wCtx.shadowBlur = 12;
+        wCtx.beginPath();
+        wCtx.moveTo(outerX, outerY);
+        wCtx.lineTo(tipX, tipY);
+        wCtx.stroke();
 
-      // Arrowhead pointing inward (direction wind blows)
-      const flowAngle = incomingAngle + Math.PI;
-      const headLen = 13;
-      wCtx.beginPath();
-      wCtx.moveTo(tipX, tipY);
-      wCtx.lineTo(tipX - headLen * Math.cos(flowAngle - 0.45), tipY - headLen * Math.sin(flowAngle - 0.45));
-      wCtx.lineTo(tipX - headLen * Math.cos(flowAngle + 0.45), tipY - headLen * Math.sin(flowAngle + 0.45));
-      wCtx.closePath();
-      wCtx.fill();
-      wCtx.shadowBlur = 0;
+        const flowAngle = incomingAngle + Math.PI;
+        const headLen = 13;
+        wCtx.beginPath();
+        wCtx.moveTo(tipX, tipY);
+        wCtx.lineTo(tipX - headLen * Math.cos(flowAngle - 0.45), tipY - headLen * Math.sin(flowAngle - 0.45));
+        wCtx.lineTo(tipX - headLen * Math.cos(flowAngle + 0.45), tipY - headLen * Math.sin(flowAngle + 0.45));
+        wCtx.closePath();
+        wCtx.fill();
+        wCtx.shadowBlur = 0;
 
-      // Floating angle pill near arrow origin
-      const pillX = cx + Math.cos(incomingAngle) * (r * 0.78);
-      const pillY = cy + Math.sin(incomingAngle) * (r * 0.78);
-      const lblText = `${anim.yawDeg >= 0 ? "+" : ""}${anim.yawDeg.toFixed(1)}°`;
-      wCtx.font = "700 11px -apple-system, sans-serif";
-      const tw = wCtx.measureText(lblText).width + 14;
-      wCtx.fillStyle = "rgba(11, 15, 23, 0.88)";
-      wCtx.strokeStyle = col;
-      wCtx.lineWidth = 1.4;
-      wCtx.beginPath();
-      wCtx.roundRect(pillX - tw / 2, pillY - 11, tw, 22, 11);
-      wCtx.fill();
-      wCtx.stroke();
-      wCtx.fillStyle = "#f8fafc";
-      wCtx.fillText(lblText, pillX, pillY + 0.5);
+        const pillX = cx + Math.cos(incomingAngle) * (r * 0.78);
+        const pillY = cy + Math.sin(incomingAngle) * (r * 0.78);
+        const lblText = `${anim.yawDeg >= 0 ? "+" : ""}${anim.yawDeg.toFixed(1)}°`;
+        wCtx.font = "700 11px -apple-system, sans-serif";
+        const tw = wCtx.measureText(lblText).width + 14;
+        wCtx.fillStyle = "rgba(11, 15, 23, 0.88)";
+        wCtx.strokeStyle = col;
+        wCtx.lineWidth = 1.4;
+        wCtx.beginPath();
+        wCtx.roundRect(pillX - tw / 2, pillY - 11, tw, 22, 11);
+        wCtx.fill();
+        wCtx.stroke();
+        wCtx.fillStyle = "#f8fafc";
+        wCtx.fillText(lblText, pillX, pillY + 0.5);
+      }
 
       // Left / Right labels
       wCtx.fillStyle = "rgba(148, 163, 184, 0.55)";
@@ -1386,7 +1302,7 @@
       if (state.history.length < 2) {
         cCtx.fillStyle = "#64748b";
         cCtx.textAlign = "center";
-        cCtx.fillText("Warte auf Live-Daten (BLE verbinden oder Demo starten)...", w / 2, h / 2);
+        cCtx.fillText("Warte auf Live-Daten (mit AeroMeter-DIY per BLE verbinden)...", w / 2, h / 2);
         cCtx.restore();
         return;
       }
@@ -1573,8 +1489,6 @@
         return;
       }
 
-      stopDemo();
-
       try {
         showToast("Suche nach AeroMeter-DIY...");
         const device = await navigator.bluetooth.requestDevice({
@@ -1627,125 +1541,33 @@
     }
 
     // =========================================================================
-    // Demo Simulation Mode (lets you inspect & test the full UI without hardware)
-    // =========================================================================
-    function computeAirDensity(tempC, rhPct, pressHpa) {
-      const es = 6.1078 * Math.pow(10, (7.5 * tempC) / (tempC + 237.3)); // hPa
-      const pv = (rhPct / 100) * es * 100; // Pa
-      const pd = pressHpa * 100 - pv;      // Pa
-      const tk = tempC + 273.15;
-      return pd / (287.058 * tk) + pv / (461.495 * tk);
-    }
-
-    function stepDemo() {
-      state.demoT += 1;
-      const auto = $("chkAutoWind").checked;
-
-      let yaw, vaKmh, tempC;
-      if (auto) {
-        yaw = Math.sin(state.demoT * 0.14) * 11.5 + Math.cos(state.demoT * 0.37) * 3.0;
-        vaKmh = 37.5 + Math.sin(state.demoT * 0.11) * 4.5 + (Math.random() - 0.5) * 0.8;
-        tempC = parseFloat($("rngTemp").value) + Math.sin(state.demoT * 0.04) * 0.2;
-        $("rngYaw").value = yaw.toFixed(1);
-        $("rngYawVal").textContent = `${yaw >= 0 ? "+" : ""}${yaw.toFixed(1)}°`;
-        $("rngVa").value = vaKmh.toFixed(1);
-        $("rngVaVal").textContent = `${vaKmh.toFixed(1)} km/h`;
-      } else {
-        yaw = parseFloat($("rngYaw").value);
-        vaKmh = parseFloat($("rngVa").value);
-        tempC = parseFloat($("rngTemp").value);
-      }
-
-      const vaMps = vaKmh / 3.6;
-      const vgMps = Math.max(4.0, vaMps - 0.65 * Math.cos((yaw * Math.PI) / 180));
-      const rh = 53 + Math.sin(state.demoT * 0.05) * 2.5;
-      const press = 1013.4;
-      const rho = computeAirDensity(tempC, rh, press);
-
-      // Realistic CdA curve (slight yaw sailing effect around 6-10°)
-      const yawEffect = -0.008 * Math.sin(Math.min(1, Math.abs(yaw) / 14) * Math.PI);
-      const cda = 0.222 + yawEffect + (Math.random() - 0.5) * 0.005;
-
-      const dp1 = 0.5 * rho * vaMps * vaMps;
-      const dp2 = dp1 * Math.sin((yaw * Math.PI) / 180) * 1.45;
-      const powerW = 0.5 * rho * cda * vaMps * vaMps * vgMps + 78.5 * 9.81 * 0.0038 * vgMps;
-
-      Object.assign(state.live, {
-        cda,
-        yawDeg: yaw,
-        vaMps,
-        vgMps,
-        powerW,
-        tempC,
-        humidityPct: rh,
-        pressureHpa: press,
-        rho,
-        pitchDeg: Math.sin(state.demoT * 0.09) * 1.2,
-        dp1Pa: dp1,
-        dp2Pa: dp2,
-        sats: 11,
-        pmConnected: true,
-      });
-
-      pushSample();
-    }
-
-    function startDemo() {
-      if (state.mode === "ble" && state.bleDevice) state.bleDevice.gatt.disconnect();
-      setConnectionUI("demo", "Demo-Simulation (1 Hz)");
-      stepDemo();
-      state.demoTimer = setInterval(stepDemo, 1000);
-      showToast("Demo-Modus gestartet");
-    }
-
-    function stopDemo() {
-      if (state.demoTimer) {
-        clearInterval(state.demoTimer);
-        state.demoTimer = null;
-      }
-      if (state.mode === "demo") {
-        setConnectionUI("disconnected", "Getrennt");
-      }
-    }
-
-    // =========================================================================
     // Interactive Actions (Calibration, Powermeter, CSV)
     // =========================================================================
     $("btnConnect").addEventListener("click", toggleBleConnection);
-    $("btnDemo").addEventListener("click", () => (state.mode === "demo" ? stopDemo() : startDemo()));
 
-    ["rngYaw", "rngVa", "rngTemp"].forEach((id) => {
-      $(id).addEventListener("input", () => {
-        if (id !== "rngTemp") $("chkAutoWind").checked = false;
-        $("rngYawVal").textContent = `${parseFloat($("rngYaw").value) >= 0 ? "+" : ""}${parseFloat($("rngYaw").value).toFixed(1)}°`;
-        $("rngVaVal").textContent = `${parseFloat($("rngVa").value).toFixed(1)} km/h`;
-        $("rngTempVal").textContent = `${parseFloat($("rngTemp").value).toFixed(1)} °C`;
-        if (state.mode === "demo") stepDemo();
-      });
-    });
+    function requireBle(sent, okMsg) {
+      if (sent) {
+        if (okMsg) showToast(okMsg);
+      } else {
+        showToast("Bitte zuerst mit AeroMeter-DIY (BLE) verbinden");
+      }
+    }
 
     async function markLap() {
-      state.live.lap += 1;
-      await sendControlCommand({ cmd: "mark_lap" });
-      updateTelemetryUI();
-      showToast(`Lap #${state.live.lap} gesetzt`);
+      const sent = await sendControlCommand({ cmd: "mark_lap" });
+      requireBle(sent, "Lap-Marker gesendet");
     }
     $("btnLap").addEventListener("click", markLap);
     $("btnCalLap").addEventListener("click", markLap);
 
     $("btnZeroDp").addEventListener("click", async () => {
       const sent = await sendControlCommand({ cmd: "zero_dp" });
-      state.live.dp1Pa = 0;
-      state.live.dp2Pa = 0;
-      updateTelemetryUI();
-      showToast(sent ? "SDP810 Nullpunkt auf ESP32 kalibriert" : "Demo: SDP810 Nullpunkt auf 0,0 Pa gesetzt");
+      requireBle(sent, "SDP810 Nullpunkt-Kalibrierung gestartet...");
     });
 
     $("btnZeroImu").addEventListener("click", async () => {
       const sent = await sendControlCommand({ cmd: "zero_imu" });
-      state.live.pitchDeg = 0;
-      updateTelemetryUI();
-      showToast(sent ? "IMU Pitch-Referenz gespeichert" : "Demo: IMU Pitch auf 0,0° genullt");
+      requireBle(sent, "IMU Pitch-Nullpunkt wird gespeichert...");
     });
 
     $("btnSaveCfg").addEventListener("click", async () => {
@@ -1759,62 +1581,54 @@
         cda_smooth_sec: parseFloat($("cfgSmooth").value),
       };
       const sent = await sendControlCommand(cfg);
-      showToast(sent ? "config.json auf ESP32 gespeichert" : "Demo: Parameter lokal übernommen");
+      requireBle(sent, "config.json wird auf ESP32 gespeichert...");
     });
 
     $("btnLoadCfg").addEventListener("click", async () => {
       const sent = await sendControlCommand({ cmd: "get_config" });
-      showToast(sent ? "Lade config.json vom ESP32..." : "Demo: Standard-Konfiguration angezeigt");
+      requireBle(sent, "Lade config.json vom ESP32...");
     });
 
     $("btnScanPm").addEventListener("click", async () => {
       const sent = await sendControlCommand({ cmd: "scan_pm" });
-      showToast(sent ? "ESP32 scannt nach BLE-Powermetern (0x1818)..." : "Demo: Powermeter-Liste aktualisiert");
+      requireBle(sent, "ESP32 scannt nach BLE-Powermetern (0x1818)...");
     });
 
     window.pairPowermeter = async function (mac, name) {
-      await sendControlCommand({ cmd: "pair_pm", mac });
-      $("pairedPmMac").textContent = `${mac} (${name})`;
-      showToast(`Powermeter gespeichert: ${name}`);
+      const sent = await sendControlCommand({ cmd: "pair_pm", mac });
+      if (sent) {
+        $("pairedPmMac").textContent = `${mac} (${name})`;
+        showToast(`Powermeter gespeichert: ${name}`);
+      } else {
+        showToast("Bitte zuerst mit AeroMeter-DIY (BLE) verbinden");
+      }
     };
 
-    window.downloadSdFile = async function (path, sizeKb) {
+    window.downloadSdFile = async function (path) {
       bleDlBuffer = [];
       bleDlPath = path;
       const bar = $("dlProgressWrap");
       const fill = $("dlProgressFill");
       const txt = $("dlStatusText");
-      bar.classList.add("visible");
-      fill.style.width = "0%";
 
       const sent = await sendControlCommand({ cmd: "download_file", path });
       if (sent) {
+        bar.classList.add("visible");
+        fill.style.width = "0%";
         txt.textContent = `Fordere ${path} vom ESP32-S3 an...`;
-        return;
+      } else {
+        showToast("Bitte zuerst mit AeroMeter-DIY (BLE) verbinden");
       }
-
-      // Demo fallback progress bar
-      let pct = 0;
-      const timer = setInterval(() => {
-        pct = Math.min(100, pct + 14);
-        fill.style.width = pct + "%";
-        txt.textContent = `Demo-Download ${path} (${Math.round((sizeKb * pct) / 100)} / ${sizeKb} KB)...`;
-        if (pct >= 100) {
-          clearInterval(timer);
-          txt.textContent = `Demo fertig: ${path}`;
-          showToast(`Demo-Download abgeschlossen: ${path}`);
-        }
-      }, 180);
     };
 
     window.triggerWifiMode = async function () {
       const sent = await sendControlCommand({ cmd: "start_wifi" });
-      showToast(sent ? "Wi-Fi Transfer-AP (AeroMeter-AP) gestartet" : "Demo: Wi-Fi AP 'AeroMeter-AP' -> http://192.168.4.1");
+      requireBle(sent, "Wi-Fi Transfer-Anfrage gesendet");
     };
     $("btnWifiMode").addEventListener("click", window.triggerWifiMode);
     $("btnRefreshFiles").addEventListener("click", async () => {
-      await sendControlCommand({ cmd: "list_files" });
-      showToast("Dateiliste aktualisiert");
+      const sent = await sendControlCommand({ cmd: "list_files" });
+      requireBle(sent, "Lade Dateiliste von microSD...");
     });
 
     $("btnExportLiveCsv").addEventListener("click", () => {
@@ -1840,7 +1654,6 @@
     initParticles();
     resizeCanvases();
     requestAnimationFrame(animateWindCanvas);
-    startDemo(); // Start in Demo mode automatically so you can inspect the UI right away
   </script>
 </body>
 </html>
