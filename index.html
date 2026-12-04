@@ -399,7 +399,7 @@
       margin-bottom: 5px;
       font-weight: 600;
     }
-    .field input {
+    .field input, .field textarea {
       width: 100%;
       padding: 9px 11px;
       border-radius: 9px;
@@ -407,9 +407,45 @@
       background: var(--bg-elev);
       color: var(--text);
       font-size: 0.9rem;
+      font-family: inherit;
       font-variant-numeric: tabular-nums;
     }
-    .field input:focus { outline: none; border-color: var(--accent); }
+    .field input:focus, .field textarea:focus { outline: none; border-color: var(--accent); }
+    .field textarea { resize: vertical; min-height: 76px; }
+
+    .rec-pill {
+      display: none;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: rgba(251, 113, 133, 0.14);
+      border: 1px solid rgba(251, 113, 133, 0.45);
+      color: var(--coral);
+    }
+    .rec-pill.active { display: inline-flex; }
+    .rec-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--coral);
+      box-shadow: 0 0 8px var(--coral);
+    }
+
+    .wifi-box {
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(251, 191, 36, 0.08);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      font-size: 0.84rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+    }
 
     /* Tables (Powermeter / SD Files) */
     table {
@@ -494,6 +530,10 @@
       </div>
 
       <div class="header-actions">
+        <div id="recPill" class="rec-pill">
+          <span class="rec-dot"></span>
+          <span id="recPillText">REC</span>
+        </div>
         <div id="statusPill" class="status-pill">
           <span class="dot"></span>
           <span id="statusText">Getrennt</span>
@@ -679,7 +719,7 @@
             </div>
             <div class="field">
               <label for="cfgSmooth">CdA Glättung (Sek.)</label>
-              <input id="cfgSmooth" type="number" step="1" value="10" />
+              <input id="cfgSmooth" type="number" step="0.5" min="0.2" max="15" value="1.0" />
             </div>
           </div>
           <div style="margin-top:14px; display:flex; gap:10px; justify-content:flex-end;">
@@ -722,20 +762,71 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 4: SD LOGS ==================== -->
+    <!-- ==================== TAB 4: SD LOGS & TEST RUNS ==================== -->
     <section id="tab-logs" class="tab-panel">
+      <!-- Manual Test Run Card -->
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-header">
+          <div>
+            <span class="card-title">Testlauf manuell starten &amp; Setup-Notizen</span>
+            <p style="font-size:0.8rem; color:var(--muted); margin-top:4px;">
+              Aktives ESP32-Log: <strong id="activeLogLabel" style="color:var(--text);">--</strong>
+            </p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="btnStartLog" class="btn-green">● Neues Log starten</button>
+            <button id="btnStopLog" class="btn-danger">■ Log stoppen</button>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="field">
+            <label for="inpLogName">Log- / Testlauf-Name (Dateiname auf microSD)</label>
+            <input id="inpLogName" type="text" maxlength="26" placeholder="z. B. helm_aero_run1" />
+          </div>
+          <div class="field">
+            <label for="inpSetupNote">Setup-Änderung / Notizen (wird direkt in die CSV geschrieben)</label>
+            <textarea id="inpSetupNote" maxlength="240" placeholder="z. B. Aero-Helm Visier zu, Auflieger +10 mm, 6.2 bar"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Laptop Wi-Fi CSV Transfer Portal Card -->
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-header">
+          <div>
+            <span class="card-title">Wi-Fi Datenübertragung auf den Laptop</span>
+            <p style="font-size:0.8rem; color:var(--muted); margin-top:4px;">
+              Startet auf dem ESP32 ein eigenes WLAN-Download-Portal für schnellen CSV-Transfer zum PC.
+            </p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="btnStartWifi" class="btn-amber">Wi-Fi Transfer starten</button>
+            <button id="btnStopWifi" class="btn-danger" style="display:none;">Wi-Fi beenden</button>
+          </div>
+        </div>
+
+        <div class="wifi-box">
+          <div>
+            <div><strong>WLAN-Name (SSID):</strong> <code>AeroMeter-WiFi</code> &nbsp;·&nbsp; <strong>Passwort:</strong> <code>aerometer</code></div>
+            <div style="margin-top:4px; color:var(--muted);">Am Laptop mit diesem WLAN verbinden und im Browser öffnen: <strong style="color:var(--accent);">http://192.168.4.1</strong></div>
+          </div>
+          <span id="wifiStatusBadge" class="badge">Wi-Fi aus</span>
+        </div>
+      </div>
+
+      <!-- ESP32 microSD CSV List -->
       <div class="card">
         <div class="card-header">
           <div>
             <span class="card-title">microSD-Aufzeichnungen (CSV)</span>
             <p style="font-size:0.8rem; color:var(--muted); margin-top:4px;">
-              Kurze Testläufe (&lt; 2 MB) direkt per BLE laden · Lange Fahrten schnell über Wi-Fi-Transfer-Modus.
+              Kurze Testläufe direkt per BLE laden · Für viele/große Dateien oben den Wi-Fi Transfer nutzen.
             </p>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button id="btnExportLiveCsv" class="btn-green">Aktuelle Live-Session als CSV</button>
             <button id="btnRefreshFiles">Liste aktualisieren</button>
-            <button id="btnWifiMode" class="btn-amber">Wi-Fi Transfer starten</button>
           </div>
         </div>
 
@@ -785,6 +876,10 @@
       aeroChar: null,
       extChar: null,
       ctrlChar: null,
+      loggingActive: false,
+      activeLogPath: "",
+      currentTestName: "",
+      currentSetupNote: "",
       live: {
         cda: 0.0,
         yawDeg: 0.0,
@@ -831,6 +926,7 @@
       const pill = $("statusPill");
       pill.classList.remove("connected");
       if (mode === "ble") pill.classList.add("connected");
+      else updateRecIndicator(false, "");
       $("statusText").textContent = label;
       $("btnConnect").textContent = mode === "ble" ? "BLE trennen" : "Mit AeroMeter verbinden (BLE)";
     }
@@ -1379,10 +1475,35 @@
       state.live.pitchDeg    = dv.getInt16(12, true) / 10.0;
       state.live.dp1Pa       = dv.getInt16(14, true) / 10.0;
       state.live.dp2Pa       = dv.getInt16(16, true) / 10.0;
-      state.live.sats        = dv.getUint8(18);
-      state.live.lap         = dv.getUint8(19);
-      state.live.pmConnected = (dv.getUint8(20) & 0x01) !== 0;
+      state.live.sats          = dv.getUint8(18);
+      state.live.lap           = dv.getUint8(19);
+      const flags              = dv.getUint8(20);
+      state.live.pmConnected   = (flags & 0x01) !== 0;
+      const logActive          = (flags & 0x08) !== 0;
+      const wifiActive         = (flags & 0x10) !== 0;
+      updateRecIndicator(logActive, state.activeLogPath);
+      updateWifiIndicator(wifiActive);
       updateTelemetryUI();
+    }
+
+    function updateWifiIndicator(active) {
+      const badge = $("wifiStatusBadge");
+      badge.textContent = active ? "Wi-Fi AKTIV (192.168.4.1)" : "Wi-Fi aus";
+      badge.classList.toggle("ok", !!active);
+      $("btnStartWifi").style.display = active ? "none" : "inline-block";
+      $("btnStopWifi").style.display  = active ? "inline-block" : "none";
+    }
+
+    function updateRecIndicator(active, path) {
+      state.loggingActive = !!active;
+      if (typeof path === "string") state.activeLogPath = path;
+      const pill = $("recPill");
+      pill.classList.toggle("active", state.loggingActive);
+      $("recPillText").textContent = state.activeLogPath ? `REC ${state.activeLogPath}` : "REC";
+      $("activeLogLabel").textContent = state.loggingActive
+        ? `● Aktiv: ${state.activeLogPath || "(SD)"}`
+        : (state.activeLogPath ? `Pausiert (zuletzt: ${state.activeLogPath})` : "Pausiert / keine SD");
+      $("activeLogLabel").style.color = state.loggingActive ? "var(--coral)" : "var(--muted)";
     }
 
     let bleDlBuffer = [];
@@ -1400,6 +1521,8 @@
 
       if (msg.type === "ack") {
         showToast(msg.msg || `Befehl ${msg.cmd}: ${msg.ok ? "OK" : "Fehler"}`);
+      } else if (msg.type === "log_status") {
+        updateRecIndicator(!!msg.active, msg.path || "");
       } else if (msg.type === "config") {
         if (typeof msg.total_mass_kg === "number") $("cfgMass").value = msg.total_mass_kg.toFixed(1);
         if (typeof msg.crr === "number") $("cfgCrr").value = msg.crr.toFixed(4);
@@ -1531,9 +1654,10 @@
         setConnectionUI("ble", `Verbunden: ${device.name || "AeroMeter-DIY"}`);
         showToast("Erfolgreich mit AeroMeter-DIY verbunden!");
 
-        // Fetch current config & SD file list from ESP32-S3
+        // Fetch current config, log status & SD file list from ESP32
         await sendControlCommand({ cmd: "get_config" });
-        setTimeout(() => sendControlCommand({ cmd: "list_files" }), 250);
+        setTimeout(() => sendControlCommand({ cmd: "get_log_status" }), 180);
+        setTimeout(() => sendControlCommand({ cmd: "list_files" }), 380);
       } catch (err) {
         console.warn("BLE connect error:", err);
         showToast("BLE-Verbindung abgebrochen: " + err.message);
@@ -1621,14 +1745,59 @@
       }
     };
 
-    window.triggerWifiMode = async function () {
-      const sent = await sendControlCommand({ cmd: "start_wifi" });
-      requireBle(sent, "Wi-Fi Transfer-Anfrage gesendet");
-    };
-    $("btnWifiMode").addEventListener("click", window.triggerWifiMode);
     $("btnRefreshFiles").addEventListener("click", async () => {
       const sent = await sendControlCommand({ cmd: "list_files" });
       requireBle(sent, "Lade Dateiliste von microSD...");
+    });
+
+    // =========================================================================
+    // Manual Named Logging, Setup Notes & On-Demand Wi-Fi Transfer
+    // =========================================================================
+    function sanitizeName(raw) {
+      const clean = String(raw || "")
+        .trim()
+        .replace(/[^a-zA-Z0-9_-]+/g, "_")
+        .replace(/^_+|_+$/g, "")
+        .slice(0, 26);
+      return clean || `test_${new Date().toISOString().slice(11, 19).replace(/:/g, "")}`;
+    }
+
+    $("btnStartLog").addEventListener("click", async () => {
+      const name = sanitizeName($("inpLogName").value);
+      const note = $("inpSetupNote").value.trim();
+
+      $("inpLogName").value = name;
+      state.currentTestName = name;
+      state.currentSetupNote = note;
+      state.sessionRows = [];
+
+      const sent = await sendControlCommand({ cmd: "start_log", name, note });
+      requireBle(sent, `Starte ESP32-Log /${name}.csv...`);
+    });
+
+    $("btnStopLog").addEventListener("click", async () => {
+      const sent = await sendControlCommand({ cmd: "stop_log" });
+      requireBle(sent, "Stoppe ESP32-Log & speichere auf SD...");
+    });
+
+    $("btnStartWifi").addEventListener("click", async () => {
+      const sent = await sendControlCommand({ cmd: "start_wifi" });
+      if (sent) {
+        updateWifiIndicator(true);
+        showToast("Wi-Fi Portal gestartet -> WLAN 'AeroMeter-WiFi' -> http://192.168.4.1");
+      } else {
+        showToast("Bitte zuerst mit AeroMeter-DIY (BLE) verbinden");
+      }
+    });
+
+    $("btnStopWifi").addEventListener("click", async () => {
+      const sent = await sendControlCommand({ cmd: "stop_wifi" });
+      if (sent) {
+        updateWifiIndicator(false);
+        showToast("Wi-Fi Transfer beendet");
+      } else {
+        showToast("Bitte zuerst mit AeroMeter-DIY (BLE) verbinden");
+      }
     });
 
     $("btnExportLiveCsv").addEventListener("click", () => {
@@ -1636,16 +1805,22 @@
         showToast("Noch keine Live-Daten vorhanden");
         return;
       }
+      const name = sanitizeName($("inpLogName").value || state.currentTestName || "aerometer_live");
+      const note = ($("inpSetupNote").value || state.currentSetupNote || "").replace(/[\r\n]+/g, " ").trim();
+      const meta = [
+        `# test_name: ${name}`,
+        `# setup_note: ${note || "-"}`,
+      ];
       const header = "timestamp,lap,cda_m2,yaw_deg,va_mps,vg_mps,power_w,temp_c,rh_pct,press_hpa,rho_kgm3,pitch_deg,dp1_pa,dp2_pa";
-      const csv = [header, ...state.sessionRows.map((r) => r.join(","))].join("\n");
+      const csv = [...meta, header, ...state.sessionRows.map((r) => r.join(","))].join("\n");
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `aerometer_live_${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.csv`;
+      a.download = `${name}_live.csv`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast("Live-Session als CSV exportiert");
+      showToast(`Live-Session exportiert: ${name}_live.csv`);
     });
 
     // =========================================================================
