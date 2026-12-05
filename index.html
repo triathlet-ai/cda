@@ -6,7 +6,7 @@
   <title>AeroMeter-DIY — Live Windtunnel &amp; Telemetry</title>
   <style>
     :root {
-      --bg: #0b0f17;
+      --bg: #0b0f17;§
       --bg-elev: #121826;
       --bg-card: #161e2e;
       --bg-card-2: #1c263b;
@@ -515,6 +515,54 @@
       z-index: 50;
     }
     .toast.show { opacity: 1; transform: translateY(0); }
+
+    /* Modal Popup (Neue Messung) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 15, 0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 460px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .modal-header h3 { font-size: 1.02rem; font-weight: 700; }
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 1.25rem;
+      padding: 2px 8px;
+      line-height: 1;
+    }
+    .modal-close:hover { color: var(--text); background: var(--bg-card-2); }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 4px;
+    }
   </style>
 </head>
 <body>
@@ -534,6 +582,8 @@
           <span class="rec-dot"></span>
           <span id="recPillText">REC</span>
         </div>
+        <button id="btnNewRunMain" class="btn-green">● Neue Messung</button>
+        <button id="btnStopRunMain" class="btn-danger" style="display:none;">■ Stopp</button>
         <div id="statusPill" class="status-pill">
           <span class="dot"></span>
           <span id="statusText">Getrennt</span>
@@ -764,29 +814,18 @@
 
     <!-- ==================== TAB 4: SD LOGS & TEST RUNS ==================== -->
     <section id="tab-logs" class="tab-panel">
-      <!-- Manual Test Run Card -->
+      <!-- Active Log Status Strip -->
       <div class="card" style="margin-bottom:16px;">
-        <div class="card-header">
+        <div class="card-header" style="margin-bottom:0;">
           <div>
-            <span class="card-title">Testlauf manuell starten &amp; Setup-Notizen</span>
-            <p style="font-size:0.8rem; color:var(--muted); margin-top:4px;">
+            <span class="card-title">Aufzeichnungs-Status</span>
+            <p style="font-size:0.84rem; color:var(--muted); margin-top:4px;">
               Aktives ESP32-Log: <strong id="activeLogLabel" style="color:var(--text);">--</strong>
             </p>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button id="btnStartLog" class="btn-green">● Neues Log starten</button>
+            <button id="btnNewRunTab" class="btn-green">● Neue Messung</button>
             <button id="btnStopLog" class="btn-danger">■ Log stoppen</button>
-          </div>
-        </div>
-
-        <div class="two-col">
-          <div class="field">
-            <label for="inpLogName">Log- / Testlauf-Name (Dateiname auf microSD)</label>
-            <input id="inpLogName" type="text" maxlength="26" placeholder="z. B. helm_aero_run1" />
-          </div>
-          <div class="field">
-            <label for="inpSetupNote">Setup-Änderung / Notizen (wird direkt in die CSV geschrieben)</label>
-            <textarea id="inpSetupNote" maxlength="240" placeholder="z. B. Aero-Helm Visier zu, Auflieger +10 mm, 6.2 bar"></textarea>
           </div>
         </div>
       </div>
@@ -852,6 +891,31 @@
         </table>
       </div>
     </section>
+  </div>
+
+  <!-- MODAL POPUP: NEUE MESSUNG STARTEN -->
+  <div id="newRunModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalTitle">Neue Messung starten</h3>
+        <button id="btnModalClose" class="modal-close" aria-label="Schließen">&times;</button>
+      </div>
+
+      <div class="field">
+        <label for="inpLogName">Messungs- / Dateiname (auf microSD)</label>
+        <input id="inpLogName" type="text" maxlength="26" placeholder="z. B. helm_aero_run1" />
+      </div>
+
+      <div class="field">
+        <label for="inpSetupNote">Setup-Änderung / Notizen (wird direkt in die CSV geschrieben)</label>
+        <textarea id="inpSetupNote" maxlength="240" placeholder="z. B. Aero-Helm Visier zu, Auflieger +10 mm, 6.2 bar"></textarea>
+      </div>
+
+      <div class="modal-actions">
+        <button id="btnModalCancel">Abbrechen</button>
+        <button id="btnStartLog" class="btn-green">● Messung starten</button>
+      </div>
+    </div>
   </div>
 
   <div id="toast" class="toast"></div>
@@ -1500,6 +1564,7 @@
       const pill = $("recPill");
       pill.classList.toggle("active", state.loggingActive);
       $("recPillText").textContent = state.activeLogPath ? `REC ${state.activeLogPath}` : "REC";
+      $("btnStopRunMain").style.display = state.loggingActive ? "inline-block" : "none";
       $("activeLogLabel").textContent = state.loggingActive
         ? `● Aktiv: ${state.activeLogPath || "(SD)"}`
         : (state.activeLogPath ? `Pausiert (zuletzt: ${state.activeLogPath})` : "Pausiert / keine SD");
@@ -1751,7 +1816,7 @@
     });
 
     // =========================================================================
-    // Manual Named Logging, Setup Notes & On-Demand Wi-Fi Transfer
+    // Manual Named Logging (Modal Popup), Setup Notes & Wi-Fi Transfer
     // =========================================================================
     function sanitizeName(raw) {
       const clean = String(raw || "")
@@ -1761,6 +1826,26 @@
         .slice(0, 26);
       return clean || `test_${new Date().toISOString().slice(11, 19).replace(/:/g, "")}`;
     }
+
+    function openNewRunModal() {
+      $("newRunModal").classList.add("open");
+      setTimeout(() => $("inpLogName").focus(), 40);
+    }
+
+    function closeNewRunModal() {
+      $("newRunModal").classList.remove("open");
+    }
+
+    $("btnNewRunMain").addEventListener("click", openNewRunModal);
+    $("btnNewRunTab").addEventListener("click", openNewRunModal);
+    $("btnModalClose").addEventListener("click", closeNewRunModal);
+    $("btnModalCancel").addEventListener("click", closeNewRunModal);
+    $("newRunModal").addEventListener("click", (e) => {
+      if (e.target === $("newRunModal")) closeNewRunModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeNewRunModal();
+    });
 
     $("btnStartLog").addEventListener("click", async () => {
       const name = sanitizeName($("inpLogName").value);
@@ -1772,13 +1857,16 @@
       state.sessionRows = [];
 
       const sent = await sendControlCommand({ cmd: "start_log", name, note });
+      closeNewRunModal();
       requireBle(sent, `Starte ESP32-Log /${name}.csv...`);
     });
 
-    $("btnStopLog").addEventListener("click", async () => {
+    async function stopActiveLog() {
       const sent = await sendControlCommand({ cmd: "stop_log" });
       requireBle(sent, "Stoppe ESP32-Log & speichere auf SD...");
-    });
+    }
+    $("btnStopLog").addEventListener("click", stopActiveLog);
+    $("btnStopRunMain").addEventListener("click", stopActiveLog);
 
     $("btnStartWifi").addEventListener("click", async () => {
       const sent = await sendControlCommand({ cmd: "start_wifi" });
