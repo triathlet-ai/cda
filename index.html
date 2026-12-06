@@ -6,7 +6,7 @@
   <title>AeroMeter-DIY — Live Windtunnel &amp; Telemetry</title>
   <style>
     :root {
-      --bg: #0b0f17;§
+      --bg: #0b0f17;
       --bg-elev: #121826;
       --bg-card: #161e2e;
       --bg-card-2: #1c263b;
@@ -563,6 +563,45 @@
       gap: 10px;
       margin-top: 4px;
     }
+
+    /* Spirit Level (Digitale Wasserwaage) */
+    .level-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .level-readout {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+    .level-deg {
+      font-size: 2.1rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+    .level-slope {
+      font-size: 0.95rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .level-canvas-wrap {
+      width: 100%;
+      height: 112px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    #levelCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
   </style>
 </head>
 <body>
@@ -710,6 +749,31 @@
 
     <!-- ==================== TAB 2: CALIBRATION ==================== -->
     <section id="tab-cal" class="tab-panel">
+      <!-- Spirit Level Card (Pitch Alignment 0.0°) -->
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-header">
+          <div>
+            <span class="card-title">Digitale Wasserwaage — Ausrichtung (Pitch / Steigung)</span>
+            <p style="font-size:0.78rem; color:var(--muted); margin-top:4px;">
+              1. Einmal im Labor auf ebener Fläche <strong>Pitch = 0°</strong> speichern · 2. Am Fahrrad Halterung nach der Libelle auf <strong>0,0°</strong> ausrichten.
+            </p>
+          </div>
+          <span id="levelGuideBadge" class="badge">Getrennt</span>
+        </div>
+
+        <div class="level-top">
+          <div class="level-readout">
+            <span id="levelDegVal" class="level-deg">--.-°</span>
+            <span id="levelSlopeVal" class="level-slope">Steigung: --.- %</span>
+          </div>
+          <button id="btnLevelZero" class="btn-primary">Pitch = 0° speichern (Labor)</button>
+        </div>
+
+        <div class="level-canvas-wrap">
+          <canvas id="levelCanvas"></canvas>
+        </div>
+      </div>
+
       <div class="two-col">
         <div class="card">
           <div class="card-header">
@@ -969,6 +1033,7 @@
     const anim = {
       yawDeg: 0.0,
       vaMps: 0.0,
+      pitchDeg: 0.0,
       particles: [],
     };
 
@@ -1002,7 +1067,7 @@
         document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
         btn.classList.add("active");
         $("tab-" + btn.dataset.tab).classList.add("active");
-        if (btn.dataset.tab === "live") {
+        if (btn.dataset.tab === "live" || btn.dataset.tab === "cal") {
           resizeCanvases();
           drawChart();
         }
@@ -1254,6 +1319,8 @@
       // Smooth interpolation toward latest BLE values
       anim.yawDeg += (state.live.yawDeg - anim.yawDeg) * Math.min(1, dt * 8);
       anim.vaMps += (state.live.vaMps - anim.vaMps) * Math.min(1, dt * 8);
+      anim.pitchDeg += (state.live.pitchDeg - anim.pitchDeg) * Math.min(1, dt * 15);
+      drawSpiritLevel();
 
       const dpr = window.devicePixelRatio || 1;
       const w = windCanvas.width / dpr;
@@ -1489,9 +1556,163 @@
       cCtx.restore();
     }
 
+    // =========================================================================
+    // Digital Spirit Level Canvas (Pitch 0.0° alignment in Calibration Tab)
+    // =========================================================================
+    const levelCanvas = $("levelCanvas");
+    const lCtx = levelCanvas.getContext("2d");
+
+    function drawSpiritLevel() {
+      if (!levelCanvas.width || !levelCanvas.height) return;
+      const dpr = window.devicePixelRatio || 1;
+      const w = levelCanvas.width / dpr;
+      const h = levelCanvas.height / dpr;
+
+      const connected = (state.mode === "ble");
+      const pitch = connected ? anim.pitchDeg : 0.0;
+      const absP = Math.abs(pitch);
+      const isLevel = connected && absP <= 0.3;
+
+      let col = "#64748b";
+      if (connected) {
+        if (absP <= 0.3) col = "#34d399";
+        else if (absP <= 1.5) col = "#fbbf24";
+        else col = "#fb7185";
+      }
+
+      // Update text readouts & guidance badge
+      const degEl = $("levelDegVal");
+      const slopeEl = $("levelSlopeVal");
+      const badgeEl = $("levelGuideBadge");
+      if (connected) {
+        const slopePct = Math.tan((state.live.pitchDeg * Math.PI) / 180) * 100;
+        degEl.textContent = `${state.live.pitchDeg >= 0 ? "+" : ""}${state.live.pitchDeg.toFixed(1)}°`;
+        degEl.style.color = col;
+        slopeEl.textContent = `Steigung: ${slopePct >= 0 ? "+" : ""}${slopePct.toFixed(1)} %`;
+
+        if (isLevel) {
+          badgeEl.textContent = "✓ Waagerecht (0,0°)";
+          badgeEl.style.background = "rgba(52, 211, 153, 0.18)";
+          badgeEl.style.color = "#34d399";
+        } else if (state.live.pitchDeg > 0) {
+          badgeEl.textContent = "Nase ↓ leicht absenken";
+          badgeEl.style.background = absP <= 1.5 ? "rgba(251, 191, 36, 0.16)" : "rgba(251, 113, 133, 0.16)";
+          badgeEl.style.color = col;
+        } else {
+          badgeEl.textContent = "Nase ↑ leicht anheben";
+          badgeEl.style.background = absP <= 1.5 ? "rgba(251, 191, 36, 0.16)" : "rgba(251, 113, 133, 0.16)";
+          badgeEl.style.color = col;
+        }
+      } else {
+        degEl.textContent = "--.-°";
+        degEl.style.color = "var(--muted)";
+        slopeEl.textContent = "Steigung: --.- %";
+        badgeEl.textContent = "Getrennt";
+        badgeEl.style.background = "rgba(148, 163, 184, 0.14)";
+        badgeEl.style.color = "var(--muted)";
+      }
+
+      lCtx.save();
+      lCtx.scale(dpr, dpr);
+      lCtx.clearRect(0, 0, w, h);
+
+      const padX = 28;
+      const tubeW = w - padX * 2;
+      const tubeH = 42;
+      const tubeX = padX;
+      const tubeY = 24;
+      const cx = w / 2;
+      const cy = tubeY + tubeH / 2;
+
+      // Glass tube background
+      const tubeGrad = lCtx.createLinearGradient(0, tubeY, 0, tubeY + tubeH);
+      tubeGrad.addColorStop(0, isLevel ? "rgba(52, 211, 153, 0.22)" : "rgba(56, 189, 248, 0.12)");
+      tubeGrad.addColorStop(0.5, isLevel ? "rgba(52, 211, 153, 0.08)" : "rgba(15, 23, 42, 0.7)");
+      tubeGrad.addColorStop(1, isLevel ? "rgba(52, 211, 153, 0.20)" : "rgba(30, 41, 59, 0.85)");
+
+      lCtx.fillStyle = tubeGrad;
+      lCtx.strokeStyle = isLevel ? "#34d399" : "#334155";
+      lCtx.lineWidth = isLevel ? 2.2 : 1.5;
+      lCtx.beginPath();
+      lCtx.roundRect(tubeX, tubeY, tubeW, tubeH, tubeH / 2);
+      lCtx.fill();
+      lCtx.stroke();
+
+      // Bubble position: range -10° .. +10° mapped across tube
+      // Positive pitch (nose UP) moves the air bubble toward the higher side (right = Nase)
+      const maxRangeDeg = 10.0;
+      const norm = Math.max(-1, Math.min(1, pitch / maxRangeDeg));
+      const bubbleW = Math.min(54, tubeW * 0.16);
+      const bubbleH = tubeH - 12;
+      const travelHalf = (tubeW / 2) - (bubbleW / 2) - 8;
+      const bx = cx + norm * travelHalf;
+
+      // Glowing bubble
+      if (connected) {
+        lCtx.save();
+        lCtx.shadowColor = col;
+        lCtx.shadowBlur = isLevel ? 18 : 10;
+        const bGrad = lCtx.createLinearGradient(0, cy - bubbleH / 2, 0, cy + bubbleH / 2);
+        bGrad.addColorStop(0, "#ffffffaa");
+        bGrad.addColorStop(0.35, col);
+        bGrad.addColorStop(1, col + "bb");
+        lCtx.fillStyle = bGrad;
+        lCtx.beginPath();
+        lCtx.roundRect(bx - bubbleW / 2, cy - bubbleH / 2, bubbleW, bubbleH, bubbleH / 2);
+        lCtx.fill();
+        lCtx.restore();
+      }
+
+      // Target gate lines around 0.0° center
+      const gateHalf = bubbleW / 2 + 4;
+      lCtx.strokeStyle = isLevel ? "#34d399" : "#e2e8f0";
+      lCtx.lineWidth = 2;
+      lCtx.beginPath();
+      lCtx.moveTo(cx - gateHalf, tubeY + 2);
+      lCtx.lineTo(cx - gateHalf, tubeY + tubeH - 2);
+      lCtx.moveTo(cx + gateHalf, tubeY + 2);
+      lCtx.lineTo(cx + gateHalf, tubeY + tubeH - 2);
+      lCtx.stroke();
+
+      // Scale ticks & labels below tube (-10° .. +10°)
+      lCtx.font = "600 10px -apple-system, sans-serif";
+      lCtx.textAlign = "center";
+      lCtx.textBaseline = "top";
+      for (let d = -10; d <= 10; d += 1) {
+        const tx = cx + (d / maxRangeDeg) * travelHalf;
+        const major = (d % 5 === 0);
+        lCtx.strokeStyle = (d === 0) ? "#38bdf8" : major ? "#94a3b8" : "rgba(148,163,184,0.35)";
+        lCtx.lineWidth = major ? 1.6 : 1;
+        lCtx.beginPath();
+        lCtx.moveTo(tx, tubeY + tubeH + 3);
+        lCtx.lineTo(tx, tubeY + tubeH + (major ? 10 : 6));
+        lCtx.stroke();
+
+        if (major) {
+          lCtx.fillStyle = (d === 0) ? "#38bdf8" : "#94a3b8";
+          lCtx.fillText(`${d > 0 ? "+" : ""}${d}°`, tx, tubeY + tubeH + 13);
+        }
+      }
+
+      // Side orientation labels above tube
+      lCtx.font = "700 10px -apple-system, sans-serif";
+      lCtx.fillStyle = "#8b9bb8";
+      lCtx.textBaseline = "bottom";
+      lCtx.textAlign = "left";
+      lCtx.fillText("◀ HECK (-)", tubeX + 6, tubeY - 5);
+      lCtx.textAlign = "center";
+      lCtx.fillStyle = isLevel ? "#34d399" : "#38bdf8";
+      lCtx.fillText("0,0° ZIEL", cx, tubeY - 5);
+      lCtx.textAlign = "right";
+      lCtx.fillStyle = "#8b9bb8";
+      lCtx.fillText("NASE (+) ▶", tubeX + tubeW - 6, tubeY - 5);
+
+      lCtx.restore();
+    }
+
     function resizeCanvases() {
       const dpr = window.devicePixelRatio || 1;
-      for (const cv of [windCanvas, chartCanvas]) {
+      for (const cv of [windCanvas, chartCanvas, levelCanvas]) {
         const rect = cv.getBoundingClientRect();
         if (rect.width > 0 && rect.height > 0) {
           cv.width = Math.round(rect.width * dpr);
@@ -1499,6 +1720,7 @@
         }
       }
       drawChart();
+      drawSpiritLevel();
     }
     window.addEventListener("resize", resizeCanvases);
 
@@ -1754,10 +1976,12 @@
       requireBle(sent, "SDP810 Nullpunkt-Kalibrierung gestartet...");
     });
 
-    $("btnZeroImu").addEventListener("click", async () => {
+    async function triggerZeroImu() {
       const sent = await sendControlCommand({ cmd: "zero_imu" });
       requireBle(sent, "IMU Pitch-Nullpunkt wird gespeichert...");
-    });
+    }
+    $("btnZeroImu").addEventListener("click", triggerZeroImu);
+    $("btnLevelZero").addEventListener("click", triggerZeroImu);
 
     $("btnSaveCfg").addEventListener("click", async () => {
       const cfg = {
