@@ -602,6 +602,59 @@
       height: 100%;
       display: block;
     }
+
+    /* Athlete & Setup Quick Bar */
+    .athlete-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: rgba(22, 30, 46, 0.92);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+    .athlete-bar .ab-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .athlete-bar label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .athlete-bar select {
+      background: var(--bg-elev);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      min-width: 140px;
+      max-width: 240px;
+    }
+    .athlete-bar select:focus { outline: none; border-color: var(--accent); }
+    .ab-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+    .ab-spacer { flex: 1; min-width: 8px; }
   </style>
 </head>
 <body>
@@ -630,6 +683,24 @@
         <button id="btnConnect" class="btn-primary">Mit AeroMeter verbinden (BLE)</button>
       </div>
     </header>
+
+    <!-- ATHLETE & SETUP QUICK BAR -->
+    <div class="athlete-bar">
+      <div class="ab-group">
+        <label for="selAthlete">Athlet</label>
+        <select id="selAthlete"></select>
+        <button id="btnAddAthlete" class="btn-primary" style="padding:6px 10px;font-size:0.78rem;">+ Athlet</button>
+      </div>
+      <div class="ab-group">
+        <label for="selSetup">Setup</label>
+        <select id="selSetup"></select>
+        <button id="btnAddSetup" class="btn-green" style="padding:6px 10px;font-size:0.78rem;">+ Setup (Waage)</button>
+        <button id="btnEditSetup" style="padding:6px 9px;font-size:0.78rem;" title="Aktives Setup bearbeiten oder löschen">✎</button>
+      </div>
+      <span id="activeSetupPill" class="ab-pill">-- kg · Crr --</span>
+      <div class="ab-spacer"></div>
+      <button id="btnSyncAthleteEsp" class="btn-amber" style="padding:6px 11px;font-size:0.78rem;">📡 Auf Sensor übernehmen</button>
+    </div>
 
     <!-- NAVIGATION TABS -->
     <nav class="tabs">
@@ -978,6 +1049,73 @@
       <div class="modal-actions">
         <button id="btnModalCancel">Abbrechen</button>
         <button id="btnStartLog" class="btn-green">● Messung starten</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL POPUP: NEUER ATHLET -->
+  <div id="athleteModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Neuen Athlet anlegen</h3>
+        <button id="btnAthClose" class="modal-close" aria-label="Schließen">&times;</button>
+      </div>
+      <div class="field">
+        <label for="inpAthName">Name des Athleten</label>
+        <input id="inpAthName" type="text" maxlength="30" placeholder="z. B. Lukas M." />
+      </div>
+      <div class="field">
+        <label for="inpAthSetupName">Erstes Setup (optional)</label>
+        <input id="inpAthSetupName" type="text" maxlength="80" placeholder="z. B. Basis-Setup (Standard-Rad)" />
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="inpAthMass">Waage Gesamtgewicht (kg)</label>
+          <input id="inpAthMass" type="number" step="0.1" min="30" max="180" value="80.0" />
+        </div>
+        <div class="field">
+          <label for="inpAthCrr">Rollwiderstand Crr</label>
+          <input id="inpAthCrr" type="number" step="0.0001" min="0.0010" max="0.0200" value="0.0038" />
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="btnAthCancel">Abbrechen</button>
+        <button id="btnAthSave" class="btn-primary">Athlet speichern &amp; aktivieren</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL POPUP: SETUP ANLEGEN / BEARBEITEN (WAAGE + CRR) -->
+  <div id="setupModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="setupModalTitle">Neues Setup (komplett gewogen)</h3>
+        <button id="btnSetupClose" class="modal-close" aria-label="Schließen">&times;</button>
+      </div>
+      <div class="field">
+        <label for="inpSetupTitle">Setup-Bezeichnung (wird in CSV gespeichert)</label>
+        <input id="inpSetupTitle" type="text" maxlength="90" placeholder="z. B. Zipp 808 + GP5000 28mm + Aero-Helm" />
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="inpSetupMass">Waage Gesamtgewicht (kg)</label>
+          <input id="inpSetupMass" type="number" step="0.1" min="30" max="180" value="80.0" />
+        </div>
+        <div class="field">
+          <label for="inpSetupCrr">Rollwiderstand Crr (manuell)</label>
+          <input id="inpSetupCrr" type="number" step="0.0001" min="0.0010" max="0.0200" value="0.0038" />
+        </div>
+        <div class="field">
+          <label for="inpSetupLoss">Antriebsverlust (%)</label>
+          <input id="inpSetupLoss" type="number" step="0.1" min="0" max="10" value="2.5" />
+        </div>
+      </div>
+      <div class="modal-actions" style="justify-content:space-between;">
+        <button id="btnSetupDelete" class="btn-danger" style="display:none;">Setup löschen</button>
+        <div style="display:flex;gap:8px;margin-left:auto;">
+          <button id="btnSetupCancel">Abbrechen</button>
+          <button id="btnSetupSave" class="btn-green">Speichern &amp; auf Sensor senden</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1816,8 +1954,9 @@
         if (typeof msg.drivetrain_loss === "number") $("cfgLoss").value = (msg.drivetrain_loss * 100).toFixed(1);
         if (typeof msg.pitot_cal_factor === "number") $("cfgPitot").value = msg.pitot_cal_factor.toFixed(2);
         if (typeof msg.yaw_cal_factor === "number") $("cfgYaw").value = msg.yaw_cal_factor.toFixed(2);
-        if (typeof msg.cda_smooth_sec === "number") $("cfgSmooth").value = Math.round(msg.cda_smooth_sec);
+        if (typeof msg.cda_smooth_sec === "number") $("cfgSmooth").value = msg.cda_smooth_sec.toFixed(1);
         $("pairedPmMac").textContent = msg.pm_mac ? msg.pm_mac : "(kein Powermeter gespeichert)";
+        if (typeof syncEspConfigToAthleteUi === "function") syncEspConfigToAthleteUi(msg);
       } else if (msg.type === "pm_list" && Array.isArray(msg.devices)) {
         const tbody = $("pmTableBody");
         if (msg.devices.length === 0) {
@@ -1984,8 +2123,12 @@
     $("btnLevelZero").addEventListener("click", triggerZeroImu);
 
     $("btnSaveCfg").addEventListener("click", async () => {
+      const ath = getActiveAthlete();
+      const stp = getActiveSetup();
       const cfg = {
         cmd: "set_config",
+        athlete_name: ath ? ath.name : "",
+        active_setup_note: stp ? stp.name : "",
         total_mass_kg: parseFloat($("cfgMass").value),
         crr: parseFloat($("cfgCrr").value),
         drivetrain_loss: parseFloat($("cfgLoss").value) / 100.0,
@@ -2052,6 +2195,13 @@
     }
 
     function openNewRunModal() {
+      const ath = getActiveAthlete();
+      const stp = getActiveSetup();
+      if (ath || stp) {
+        const suggested = sanitizeName(`${ath ? ath.name : "run"}_${stp ? stp.name : "test"}`);
+        $("inpLogName").value = suggested;
+        if (stp && stp.name) $("inpSetupNote").value = stp.name;
+      }
       $("newRunModal").classList.add("open");
       setTimeout(() => $("inpLogName").focus(), 40);
     }
@@ -2068,19 +2218,26 @@
       if (e.target === $("newRunModal")) closeNewRunModal();
     });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") closeNewRunModal();
+      if (e.key === "Escape") {
+        closeNewRunModal();
+        $("athleteModal").classList.remove("open");
+        $("setupModal").classList.remove("open");
+      }
     });
 
     $("btnStartLog").addEventListener("click", async () => {
       const name = sanitizeName($("inpLogName").value);
       const note = $("inpSetupNote").value.trim();
+      const ath = getActiveAthlete();
 
       $("inpLogName").value = name;
       state.currentTestName = name;
       state.currentSetupNote = note;
       state.sessionRows = [];
 
-      const sent = await sendControlCommand({ cmd: "start_log", name, note });
+      const payload = { cmd: "start_log", name, note };
+      if (ath && ath.name) payload.athlete = ath.name;
+      const sent = await sendControlCommand(payload);
       closeNewRunModal();
       requireBle(sent, `Starte ESP32-Log /${name}.csv...`);
     });
@@ -2136,8 +2293,243 @@
     });
 
     // =========================================================================
+    // Athlete & Setup Manager (Smartphone localStorage -> ESP32 BLE Sync)
+    // =========================================================================
+    const ATH_STORAGE_KEY = "aerometer_athletes_v1";
+    let athStore = { athletes: [], activeAthleteId: null, activeSetupId: null };
+    let editingSetupId = null;
+
+    function loadAthleteStore() {
+      try {
+        const raw = localStorage.getItem(ATH_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.athletes)) athStore = parsed;
+        }
+      } catch (_) {}
+      if (athStore.athletes.length === 0) {
+        const defAth = {
+          id: "ath_default",
+          name: "Standard",
+          setups: [{
+            id: "stp_default",
+            name: "Basis-Setup",
+            massKg: parseFloat($("cfgMass").value) || 85.0,
+            crr: parseFloat($("cfgCrr").value) || 0.0038,
+            dtLossPct: parseFloat($("cfgLoss").value) || 2.5,
+          }],
+        };
+        athStore = { athletes: [defAth], activeAthleteId: defAth.id, activeSetupId: defAth.setups[0].id };
+      }
+      renderAthleteBar();
+    }
+
+    function saveAthleteStore() {
+      try { localStorage.setItem(ATH_STORAGE_KEY, JSON.stringify(athStore)); } catch (_) {}
+    }
+
+    function getActiveAthlete() {
+      return athStore.athletes.find((a) => a.id === athStore.activeAthleteId) || athStore.athletes[0] || null;
+    }
+
+    function getActiveSetup() {
+      const ath = getActiveAthlete();
+      if (!ath || !ath.setups.length) return null;
+      return ath.setups.find((s) => s.id === athStore.activeSetupId) || ath.setups[0];
+    }
+
+    function applyActiveSetupToForm() {
+      const stp = getActiveSetup();
+      if (!stp) return;
+      $("cfgMass").value = Number(stp.massKg).toFixed(1);
+      $("cfgCrr").value = Number(stp.crr).toFixed(4);
+      $("cfgLoss").value = Number(stp.dtLossPct ?? 2.5).toFixed(1);
+      $("activeSetupPill").textContent = `${Number(stp.massKg).toFixed(1)} kg · Crr ${Number(stp.crr).toFixed(4)}`;
+    }
+
+    function renderAthleteBar() {
+      const selA = $("selAthlete");
+      const selS = $("selSetup");
+      selA.innerHTML = athStore.athletes
+        .map((a) => `<option value="${a.id}">${a.name.replace(/</g, "&lt;")}</option>`)
+        .join("");
+      const ath = getActiveAthlete();
+      if (ath) {
+        athStore.activeAthleteId = ath.id;
+        selA.value = ath.id;
+        selS.innerHTML = ath.setups
+          .map((s) => `<option value="${s.id}">${s.name.replace(/</g, "&lt;")} (${Number(s.massKg).toFixed(1)}kg)</option>`)
+          .join("");
+        const stp = getActiveSetup();
+        if (stp) {
+          athStore.activeSetupId = stp.id;
+          selS.value = stp.id;
+        }
+      }
+      applyActiveSetupToForm();
+    }
+
+    async function syncActiveSetupToEsp(silentIfDisconnected = false) {
+      const ath = getActiveAthlete();
+      const stp = getActiveSetup();
+      if (!ath || !stp) return;
+      applyActiveSetupToForm();
+      const payload = {
+        cmd: "set_config",
+        athlete_name: ath.name,
+        active_setup_note: stp.name,
+        total_mass_kg: Number(stp.massKg),
+        crr: Number(stp.crr),
+        drivetrain_loss: Number(stp.dtLossPct ?? 2.5) / 100.0,
+        pitot_cal_factor: parseFloat($("cfgPitot").value) || 1.43,
+        yaw_cal_factor: parseFloat($("cfgYaw").value) || 0.40,
+        cda_smooth_sec: parseFloat($("cfgSmooth").value) || 1.5,
+      };
+      const sent = await sendControlCommand(payload);
+      if (sent) {
+        showToast(`Sensor aktiv: ${ath.name} · ${stp.name} (${stp.massKg.toFixed(1)} kg, Crr ${stp.crr.toFixed(4)})`);
+      } else if (!silentIfDisconnected) {
+        showToast("Lokal gespeichert — verbinde per BLE, um auf den Sensor zu übertragen.");
+      }
+    }
+
+    function syncEspConfigToAthleteUi(msg) {
+      if (!msg.athlete_name) return;
+      const aName = String(msg.athlete_name).trim();
+      const sName = String(msg.active_setup_note || "Basis-Setup").trim();
+      if (!aName) return;
+      let ath = athStore.athletes.find((a) => a.name.toLowerCase() === aName.toLowerCase());
+      if (!ath) {
+        ath = { id: "ath_" + Date.now(), name: aName, setups: [] };
+        athStore.athletes.push(ath);
+      }
+      let stp = ath.setups.find((s) => s.name.toLowerCase() === sName.toLowerCase());
+      if (!stp) {
+        stp = {
+          id: "stp_" + Date.now(),
+          name: sName,
+          massKg: typeof msg.total_mass_kg === "number" ? msg.total_mass_kg : 80.0,
+          crr: typeof msg.crr === "number" ? msg.crr : 0.0038,
+          dtLossPct: typeof msg.drivetrain_loss === "number" ? msg.drivetrain_loss * 100 : 2.5,
+        };
+        ath.setups.push(stp);
+      }
+      athStore.activeAthleteId = ath.id;
+      athStore.activeSetupId = stp.id;
+      saveAthleteStore();
+      renderAthleteBar();
+    }
+
+    $("selAthlete").addEventListener("change", () => {
+      athStore.activeAthleteId = $("selAthlete").value;
+      const ath = getActiveAthlete();
+      athStore.activeSetupId = ath && ath.setups[0] ? ath.setups[0].id : null;
+      saveAthleteStore();
+      renderAthleteBar();
+      syncActiveSetupToEsp(true);
+    });
+
+    $("selSetup").addEventListener("change", () => {
+      athStore.activeSetupId = $("selSetup").value;
+      saveAthleteStore();
+      renderAthleteBar();
+      syncActiveSetupToEsp(true);
+    });
+
+    $("btnSyncAthleteEsp").addEventListener("click", () => syncActiveSetupToEsp(false));
+
+    // New Athlete Modal
+    $("btnAddAthlete").addEventListener("click", () => {
+      $("inpAthName").value = "";
+      $("inpAthSetupName").value = "Basis-Setup";
+      $("inpAthMass").value = $("cfgMass").value || "80.0";
+      $("inpAthCrr").value = $("cfgCrr").value || "0.0038";
+      $("athleteModal").classList.add("open");
+      setTimeout(() => $("inpAthName").focus(), 40);
+    });
+    $("btnAthClose").addEventListener("click", () => $("athleteModal").classList.remove("open"));
+    $("btnAthCancel").addEventListener("click", () => $("athleteModal").classList.remove("open"));
+    $("athleteModal").addEventListener("click", (e) => {
+      if (e.target === $("athleteModal")) $("athleteModal").classList.remove("open");
+    });
+    $("btnAthSave").addEventListener("click", () => {
+      const name = $("inpAthName").value.trim();
+      if (!name) { showToast("Bitte einen Athleten-Namen eingeben."); return; }
+      const stpName = $("inpAthSetupName").value.trim() || "Basis-Setup";
+      const massKg = parseFloat($("inpAthMass").value) || 80.0;
+      const crr = parseFloat($("inpAthCrr").value) || 0.0038;
+      const newAth = {
+        id: "ath_" + Date.now(),
+        name,
+        setups: [{ id: "stp_" + Date.now(), name: stpName, massKg, crr, dtLossPct: parseFloat($("cfgLoss").value) || 2.5 }],
+      };
+      athStore.athletes.push(newAth);
+      athStore.activeAthleteId = newAth.id;
+      athStore.activeSetupId = newAth.setups[0].id;
+      saveAthleteStore();
+      renderAthleteBar();
+      $("athleteModal").classList.remove("open");
+      syncActiveSetupToEsp(false);
+    });
+
+    // New / Edit Setup Modal
+    function openSetupModal(editExisting) {
+      const stp = editExisting ? getActiveSetup() : null;
+      editingSetupId = stp ? stp.id : null;
+      $("setupModalTitle").textContent = stp ? "Setup bearbeiten (Waage + Crr)" : "Neues Setup (komplett gewogen)";
+      $("inpSetupTitle").value = stp ? stp.name : "";
+      $("inpSetupMass").value = stp ? Number(stp.massKg).toFixed(1) : ($("cfgMass").value || "80.0");
+      $("inpSetupCrr").value = stp ? Number(stp.crr).toFixed(4) : ($("cfgCrr").value || "0.0038");
+      $("inpSetupLoss").value = stp ? Number(stp.dtLossPct ?? 2.5).toFixed(1) : ($("cfgLoss").value || "2.5");
+      const ath = getActiveAthlete();
+      $("btnSetupDelete").style.display = (stp && ath && ath.setups.length > 1) ? "inline-block" : "none";
+      $("setupModal").classList.add("open");
+      setTimeout(() => $("inpSetupTitle").focus(), 40);
+    }
+
+    $("btnAddSetup").addEventListener("click", () => openSetupModal(false));
+    $("btnEditSetup").addEventListener("click", () => openSetupModal(true));
+    $("btnSetupClose").addEventListener("click", () => $("setupModal").classList.remove("open"));
+    $("btnSetupCancel").addEventListener("click", () => $("setupModal").classList.remove("open"));
+    $("setupModal").addEventListener("click", (e) => {
+      if (e.target === $("setupModal")) $("setupModal").classList.remove("open");
+    });
+    $("btnSetupSave").addEventListener("click", () => {
+      const ath = getActiveAthlete();
+      if (!ath) return;
+      const name = $("inpSetupTitle").value.trim();
+      if (!name) { showToast("Bitte eine Setup-Bezeichnung eingeben."); return; }
+      const massKg = parseFloat($("inpSetupMass").value) || 80.0;
+      const crr = parseFloat($("inpSetupCrr").value) || 0.0038;
+      const dtLossPct = parseFloat($("inpSetupLoss").value) || 2.5;
+      if (editingSetupId) {
+        const stp = ath.setups.find((s) => s.id === editingSetupId);
+        if (stp) { stp.name = name; stp.massKg = massKg; stp.crr = crr; stp.dtLossPct = dtLossPct; }
+      } else {
+        const stp = { id: "stp_" + Date.now(), name, massKg, crr, dtLossPct };
+        ath.setups.push(stp);
+        athStore.activeSetupId = stp.id;
+      }
+      saveAthleteStore();
+      renderAthleteBar();
+      $("setupModal").classList.remove("open");
+      syncActiveSetupToEsp(false);
+    });
+    $("btnSetupDelete").addEventListener("click", () => {
+      const ath = getActiveAthlete();
+      if (!ath || !editingSetupId || ath.setups.length <= 1) return;
+      ath.setups = ath.setups.filter((s) => s.id !== editingSetupId);
+      athStore.activeSetupId = ath.setups[0].id;
+      saveAthleteStore();
+      renderAthleteBar();
+      $("setupModal").classList.remove("open");
+      showToast("Setup gelöscht.");
+    });
+
+    // =========================================================================
     // Startup
     // =========================================================================
+    loadAthleteStore();
     initParticles();
     resizeCanvases();
     requestAnimationFrame(animateWindCanvas);
